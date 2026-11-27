@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   HelpCircle,
   ArrowRight,
+  Mail,
 } from "lucide-react";
 import type { CustomDomain } from "@/types/database";
 
@@ -385,6 +386,72 @@ export default function DomainSettingsPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+          </div>
+
+          {/* Email Routing Tutorial Card */}
+          <div className="p-6 rounded-2xl bg-gradient-to-br from-zinc-900/60 to-zinc-900/30 border border-emerald-500/20 space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-zinc-800/80">
+              <div className="flex items-center gap-2.5">
+                <span className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400">
+                  <Mail className="w-5 h-5" />
+                </span>
+                <div>
+                  <h3 className="text-sm font-semibold text-white">
+                    E-mail Profissional Grátis (ex: contato@{domain?.hostname || "seudominio.com.br"})
+                  </h3>
+                  <p className="text-xs text-zinc-400">
+                    Tenha um e-mail com a autoridade do seu domínio redirecionado diretamente para seu Gmail ou e-mail pessoal, sem pagar Google Workspace ou mensalidades.
+                  </p>
+                </div>
+              </div>
+              <a
+                href="https://dash.cloudflare.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 transition-colors shrink-0"
+              >
+                Abrir Cloudflare
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            </div>
+
+            <div className="grid md:grid-cols-3 gap-4">
+              <div className="p-4 rounded-xl bg-zinc-950/60 border border-zinc-800/60 space-y-2">
+                <div className="flex items-center gap-2 text-emerald-400 font-semibold text-xs">
+                  <span className="w-5 h-5 rounded-full bg-emerald-500/20 flex items-center justify-center text-[11px]">1</span>
+                  Ativar Email Routing
+                </div>
+                <p className="text-xs text-zinc-400 leading-relaxed">
+                  No painel da Cloudflare do seu domínio, clique no menu lateral em <strong>Email Routing</strong> (Roteamento de e-mails) e clique em <strong>Get Started</strong>. Os registros DNS necessários (MX e SPF) serão adicionados com 1 clique.
+                </p>
+              </div>
+
+              <div className="p-4 rounded-xl bg-zinc-950/60 border border-zinc-800/60 space-y-2">
+                <div className="flex items-center gap-2 text-emerald-400 font-semibold text-xs">
+                  <span className="w-5 h-5 rounded-full bg-emerald-500/20 flex items-center justify-center text-[11px]">2</span>
+                  Cadastrar E-mail de Destino
+                </div>
+                <p className="text-xs text-zinc-400 leading-relaxed">
+                  Na aba <strong>Destination addresses</strong>, cadastre seu e-mail pessoal (ex: seuemail@gmail.com). Você receberá um e-mail de confirmação da Cloudflare; basta clicar no link para validar.
+                </p>
+              </div>
+
+              <div className="p-4 rounded-xl bg-zinc-950/60 border border-zinc-800/60 space-y-2">
+                <div className="flex items-center gap-2 text-emerald-400 font-semibold text-xs">
+                  <span className="w-5 h-5 rounded-full bg-emerald-500/20 flex items-center justify-center text-[11px]">3</span>
+                  Criar Regra de Redirecionamento
+                </div>
+                <p className="text-xs text-zinc-400 leading-relaxed">
+                  Em <strong>Routing rules</strong>, crie uma regra personalizada: Custom address <code>contato@{domain?.hostname || "seudominio.com.br"}</code> &rarr; Action: Send to seu e-mail pessoal verificado.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-zinc-950/40 border border-zinc-800/60 flex items-center justify-between gap-3 text-xs text-zinc-300">
+              <span>
+                💡 <strong>Dica Pro:</strong> Após criar o e-mail, adicione um <strong>Bloco de Contato & Parcerias</strong> no seu perfil do LinkHub para exibir seu e-mail profissional com botão de cópia rápida e envio de mensagens com 1 clique!
+              </span>
             </div>
           </div>
 

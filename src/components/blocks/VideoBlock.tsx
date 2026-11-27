@@ -12,8 +12,8 @@ interface VideoBlockProps {
 }
 
 /**
- * Click-to-load facade: no third-party iframe (nor its trackers) is loaded
- * until the visitor asks for it, keeping the page fast and private.
+ * Click-to-load facade: no third-party resource is requested until the visitor
+ * sees the provider disclosure and chooses to load the video.
  */
 export default function VideoBlock({ id, title, config }: VideoBlockProps) {
   const [playing, setPlaying] = useState(false);
@@ -21,10 +21,13 @@ export default function VideoBlock({ id, title, config }: VideoBlockProps) {
   const src = isYoutube
     ? `https://www.youtube-nocookie.com/embed/${config.videoId}?autoplay=1&rel=0`
     : `https://www.tiktok.com/embed/v2/${config.videoId}`;
+  const aspectClass = isYoutube
+    ? `aspect-video ${playing ? "" : "min-h-52"}`
+    : "aspect-[9/16] max-h-[640px]";
 
   return (
     <figure className="w-full overflow-hidden rounded-2xl border border-border bg-bg-card">
-      <div className={`relative w-full ${isYoutube ? "aspect-video" : "aspect-[9/16] max-h-[640px]"}`}>
+      <div className={`relative w-full ${aspectClass}`}>
         {playing ? (
           <iframe
             src={src}
@@ -35,17 +38,32 @@ export default function VideoBlock({ id, title, config }: VideoBlockProps) {
             referrerPolicy="strict-origin-when-cross-origin"
           />
         ) : (
-          <button
-            type="button"
-            onClick={() => { setPlaying(true); trackBlock(id); }}
-            aria-label={`Reproduzir ${title}`}
-            className="group absolute inset-0 flex items-center justify-center bg-black bg-cover bg-center"
-            style={isYoutube ? { backgroundImage: `url(https://i.ytimg.com/vi/${config.videoId}/hqdefault.jpg)` } : undefined}
-          >
-            <span className="flex h-14 w-14 items-center justify-center rounded-full bg-accent text-black shadow-lg transition-transform group-hover:scale-110">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black px-5 py-4 text-center text-white">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent text-black shadow-lg">
               <Play size={24} fill="currentColor" />
             </span>
-          </button>
+            <p className="max-w-lg text-sm text-white/80">
+              Este vídeo está hospedado no {isYoutube ? "YouTube" : "TikTok"}. Ao carregar, o provedor receberá dados técnicos da sua conexão e poderá usar cookies próprios.
+            </p>
+            <button
+              type="button"
+              onClick={() => { setPlaying(true); trackBlock(id); }}
+              aria-label={`Carregar vídeo externo: ${title}`}
+              className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-black transition-opacity hover:opacity-90"
+            >
+              Carregar vídeo do {isYoutube ? "YouTube" : "TikTok"}
+            </button>
+            <a
+              href={isYoutube
+                ? "https://policies.google.com/privacy?hl=pt-BR"
+                : "https://www.tiktok.com/legal/page/row/privacy-policy/pt-BR"}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs text-white/70 underline underline-offset-2"
+            >
+              Política de privacidade do {isYoutube ? "YouTube" : "TikTok"}
+            </a>
+          </div>
         )}
       </div>
       <figcaption className="px-4 py-2.5 text-sm font-medium text-text">{title}</figcaption>

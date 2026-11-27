@@ -14,6 +14,7 @@ import {
   type CommunityConfig,
   type VideoConfig,
   type TextConfig,
+  type ContactConfig,
 } from "@/lib/blocks/config";
 import { endOfWeek, toLocalInput, fromLocalInput } from "@/lib/blocks/schedule";
 import { safeImageSource } from "@/lib/utils/public-url";
@@ -30,6 +31,7 @@ import {
   Sparkles,
   Check,
   Loader2,
+  Mail,
 } from "lucide-react";
 
 export interface FormValues {
@@ -57,6 +59,10 @@ export interface FormValues {
   videoUrl: string;
   textMarkdown: string;
   panelShowCountdown: boolean;
+  contactEmail: string;
+  contactSubject: string;
+  contactButtonText: string;
+  contactDescription: string;
 }
 
 interface BlockEditorFormProps {
@@ -75,6 +81,7 @@ const TYPE_OPTIONS: { type: SectionTypeValue; label: string; icon: typeof Link2;
   { type: "community", label: "Comunidade / Canal", icon: Users, desc: "WhatsApp, Discord, Telegram, Instagram com CTA" },
   { type: "video", label: "Vídeo", icon: Video, desc: "Embed rápido do YouTube ou TikTok" },
   { type: "text", label: "Texto / Apresentação", icon: FileText, desc: "Bloco de texto com formatação Markdown" },
+  { type: "contact", label: "Contato & Parcerias", icon: Mail, desc: "E-mail profissional, propostas comerciais e botão de mensagem" },
   { type: "panel", label: "Painel Agrupador", icon: Layout, desc: "Agrupa vários blocos em Destaque, Grade ou Carrossel" },
   { type: "header", label: "Cabeçalho", icon: Heading, desc: "Divisor de seções da página" },
 ];
@@ -130,6 +137,12 @@ export default function BlockEditorForm({
   const tConf = readConfig("text", initialSection?.config) as TextConfig | null;
   const [textMarkdown, setTextMarkdown] = useState(tConf?.markdown ?? "");
 
+  const cntConf = readConfig("contact", initialSection?.config) as ContactConfig | null;
+  const [contactEmail, setContactEmail] = useState(cntConf?.email ?? "");
+  const [contactSubject, setContactSubject] = useState(cntConf?.subject ?? "");
+  const [contactButtonText, setContactButtonText] = useState(cntConf?.buttonText ?? "");
+  const [contactDescription, setContactDescription] = useState(cntConf?.description ?? "");
+
   const panConf = readConfig("panel", initialSection?.config);
   const [panelShowCountdown, setPanelShowCountdown] = useState(panConf?.showCountdown ?? true);
 
@@ -148,7 +161,7 @@ export default function BlockEditorForm({
       if (!title.trim()) throw new Error("Informe o título do bloco.");
 
       // URL validation
-      if (type !== "video" && type !== "panel" && type !== "text" && type !== "header") {
+      if (type !== "video" && type !== "panel" && type !== "text" && type !== "header" && type !== "contact") {
         validateBlockUrl(type, url);
       }
 
@@ -170,6 +183,13 @@ export default function BlockEditorForm({
         validateConfig("community", { platform: communityPlatform, cta: communityCta, members: communityMembers });
       } else if (type === "text") {
         validateConfig("text", { markdown: textMarkdown });
+      } else if (type === "contact") {
+        validateConfig("contact", {
+          email: contactEmail,
+          subject: contactSubject,
+          buttonText: contactButtonText,
+          description: contactDescription,
+        });
       }
 
       const values: FormValues = {
@@ -196,6 +216,10 @@ export default function BlockEditorForm({
         videoUrl: videoUrl.trim(),
         textMarkdown: textMarkdown.trim(),
         panelShowCountdown,
+        contactEmail: contactEmail.trim(),
+        contactSubject: contactSubject.trim(),
+        contactButtonText: contactButtonText.trim(),
+        contactDescription: contactDescription.trim(),
       };
 
       await onSave(values);
@@ -534,6 +558,75 @@ export default function BlockEditorForm({
                 className="mt-1 w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-sm focus:outline-none focus:border-emerald-500 font-mono"
               />
             </label>
+          </div>
+        )}
+
+        {/* Contact specifics */}
+        {type === "contact" && (
+          <div className="sm:col-span-2 space-y-3">
+            <div className="grid sm:grid-cols-2 gap-3">
+              <label className="block text-xs text-zinc-400">
+                E-mail de Contato / Parcerias *
+                <input
+                  type="email"
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
+                  placeholder="ex: contato@seudominio.com.br ou seuemail@gmail.com"
+                  className="mt-1 w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-sm focus:outline-none focus:border-emerald-500"
+                />
+              </label>
+              <label className="block text-xs text-zinc-400">
+                Assunto Padrão
+                <input
+                  type="text"
+                  maxLength={100}
+                  value={contactSubject}
+                  onChange={(e) => setContactSubject(e.target.value)}
+                  placeholder="ex: [Parceria Comercial] Contato via Perfil"
+                  className="mt-1 w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-sm focus:outline-none focus:border-emerald-500"
+                />
+              </label>
+            </div>
+
+            <div className="grid sm:grid-cols-2 gap-3">
+              <label className="block text-xs text-zinc-400">
+                Texto do Botão
+                <input
+                  type="text"
+                  maxLength={40}
+                  value={contactButtonText}
+                  onChange={(e) => setContactButtonText(e.target.value)}
+                  placeholder="Enviar E-mail (padrão)"
+                  className="mt-1 w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-sm focus:outline-none focus:border-emerald-500"
+                />
+              </label>
+              <label className="block text-xs text-zinc-400">
+                Link Alternativo (Opcional)
+                <input
+                  type="url"
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  placeholder="https://... (ex: Calendly, WhatsApp ou formulário externo)"
+                  className="mt-1 w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-sm focus:outline-none focus:border-emerald-500"
+                />
+              </label>
+            </div>
+
+            <label className="block text-xs text-zinc-400">
+              Descrição / Mensagem de Boas-Vindas
+              <textarea
+                rows={2}
+                maxLength={200}
+                value={contactDescription}
+                onChange={(e) => setContactDescription(e.target.value)}
+                placeholder="ex: Aberto a propostas comerciais, patrocínios, palestras e consultorias."
+                className="mt-1 w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-sm focus:outline-none focus:border-emerald-500 resize-none"
+              />
+            </label>
+
+            <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300">
+              💡 <strong>Autoridade com Domínio Próprio:</strong> Se você configurou um domínio próprio (ex: <code>seunome.com.br</code>), você pode criar um e-mail profissional gratuito como <code>contato@seunome.com.br</code> usando o Cloudflare Email Routing. Veja as instruções completas na aba <strong>Domínio Próprio</strong>.
+            </div>
           </div>
         )}
 

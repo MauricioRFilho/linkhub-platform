@@ -21,6 +21,13 @@ test("validates coupon, community and text configs", () => {
   assert.throws(() => validateConfig("coupon", { code: "<script>" }), /letras/);
   assert.throws(() => validateConfig("community", { platform: "myspace" }), /plataforma/);
   assert.throws(() => validateConfig("text", { markdown: "x".repeat(2001) }), /2000/);
+  assert.deepEqual(validateConfig("contact", { email: "contato@mauriciootk.com.br", subject: "Parceria" }), {
+    email: "contato@mauriciootk.com.br",
+    subject: "Parceria",
+    buttonText: undefined,
+    description: undefined,
+  });
+  assert.throws(() => validateConfig("contact", { email: "email-invalido" }), /e-mail/);
   assert.equal(readConfig("video", { provider: "vimeo", videoId: "1" }), null);
   assert.deepEqual(validateConfig("link", { anything: 1 }), {});
 });

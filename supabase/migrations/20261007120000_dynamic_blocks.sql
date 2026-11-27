@@ -74,7 +74,8 @@ CREATE POLICY "Owners see own sections"
   ON public.sections FOR SELECT TO authenticated
   USING (profile_id = auth.uid());
 
--- 3. Anonymous click analytics (no IP, no cookies — LGPD-friendly)
+-- 3. Reduced click analytics. The table omits IP/cookie identifiers; request
+-- IP may still be processed transiently for endpoint rate limiting.
 CREATE TABLE public.section_clicks (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   section_id UUID NOT NULL REFERENCES public.sections(id) ON DELETE CASCADE,

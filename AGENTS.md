@@ -1,6 +1,6 @@
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 
@@ -21,7 +21,7 @@ LinkHub é uma plataforma multi-tenant de páginas públicas dinâmicas de links
 - **Frontend & SSR:** [Next.js 16](https://nextjs.org) (App Router com Turbopack), React 19, TypeScript strict mode.
 - **Estilização & Design System:** Tailwind CSS v4 + Vanilla CSS Tokens HSL com suporte a temas (Classic, Minimal, Bold, Neon, Editorial).
 - **Backend & Banco de Dados:** [Supabase](https://supabase.com) (PostgreSQL 17 com Row-Level Security completo, Auth SSR e Storage de avatares).
-- **Analytics:** Coleta anônima de cliques e conversões (sem cookies, sem IPs persistidos — LGPD-friendly) via `POST /api/click` e `navigator.sendBeacon`.
+- **Analytics:** Eventos de clique/cópia por bloco, sem IP gravado na tabela e sem identificador persistente de visitante. O endpoint usa o IP de forma transitória para limite best-effort; não descreva o tratamento como anonimização absoluta. A retenção-alvo dos eventos é de 12 meses.
 
 ---
 
@@ -98,3 +98,25 @@ npm run build
 - [docs/architecture.md](file:///c:/Users/Mauricio.filho/Documents/GitHub/linkhub-platform/docs/architecture.md) — Diagramas e arquitetura técnica detalhada.
 - [docs/contracts.md](file:///c:/Users/Mauricio.filho/Documents/GitHub/linkhub-platform/docs/contracts.md) — Contratos de tipos, payloads de API e esquemas de dados.
 - [docs/links.md](file:///c:/Users/Mauricio.filho/Documents/GitHub/linkhub-platform/docs/links.md) — Documentações oficiais e links de referência externa.
+
+## 🧭 6. Agentes Especializados do Repositório (Codex)
+
+Os agentes locais ficam em `.codex/agents/`:
+
+- `linkhub_tester` — executa e relata os quality gates e testes relevantes sem alterar o código.
+- `business_validator` — avalia problema, utilidade, diferenciação e evidências de demanda; separa fatos de hipóteses.
+- `linkhub_pricing` — analisa propostas de planos pagos do LinkHub com fontes atuais e valores em BRL.
+
+A monetização segue **em aberto** em [context.md](context.md). O agente de preços produz recomendações e experimentos; não define planos nem altera o produto. A skill de descoberta instalada no projeto fica em `.agents/skills/find-skills/SKILL.md`.
+
+As skills locais de trabalho ficam em `.agents/skills/`:
+
+- `linkhub-test` — QA e quality gates do repositório.
+- `linkhub-business-validation` — validação de utilidade, concorrência e evidência de demanda.
+- `linkhub-pricing` — recomendações de planos pagos com pesquisa de preços em BRL.
+- `supabase` — orientação para Supabase Auth, MCP, Storage, RLS, APIs e documentação atual.
+- `supabase-postgres-best-practices` — revisão de SQL, schema, migrations, RLS e performance Postgres.
+
+Documentos legais estão em `/legal/privacidade`, `/legal/termos` e `/legal/cookies`; o inventário técnico interno fica em [docs/legal/inventario-lgpd-cookies.md](docs/legal/inventario-lgpd-cookies.md). A localização Supabase ativa, a retenção real de logs dos provedores e a ativação de rotinas que dependem de segredos não podem ser presumidas.
+O cadastro de criadores exige autodeclaração 18+ sem data de nascimento/documento; o banco rejeita a criação de perfil sem a declaração registrada pelo servidor. A exportação JSON e a exclusão irreversível ficam em `/dashboard/account`; a exclusão usa `SUPABASE_SERVICE_ROLE_KEY` e remove arquivos do Storage e o domínio da Vercel antes de apagar o usuário. Não afirme que a autodeclaração verifica a idade real.
+Não declare conformidade integral com LGPD ou ECA Digital sem confirmar a identidade formal do controlador, as bases legais por fluxo, as regiões/transferências dos provedores, a retenção efetiva e a incidência das regras para crianças/adolescentes. Consulte o inventário interno antes de alterar avisos ou cookies.

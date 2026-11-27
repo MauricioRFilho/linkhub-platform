@@ -14,9 +14,15 @@ try {
   docker(["run", "--rm", "-d", "--name", name, "-e", "POSTGRES_PASSWORD=local-migration-test", "postgres:17-alpine"]);
   started = true;
   let ready = false;
-  for (let i = 0; i < 30; i++) {
-    const check = spawnSync("docker", ["exec", name, "pg_isready", "-U", "postgres"], { encoding: "utf8" });
-    if (check.status === 0) { ready = true; break; }
+  let consecutiveReadyChecks = 0;
+  for (let i = 0; i < 60; i++) {
+    const check = spawnSync("docker", ["exec", name, "psql", "-U", "postgres", "-tA", "-c", "SELECT 1"], { encoding: "utf8" });
+    if (check.status === 0 && check.stdout.trim() === "1") {
+      consecutiveReadyChecks += 1;
+      if (consecutiveReadyChecks === 2) { ready = true; break; }
+    } else {
+      consecutiveReadyChecks = 0;
+    }
     await setTimeout(500);
   }
   if (!ready) throw new Error("Test PostgreSQL did not become ready.");
@@ -26,13 +32,20 @@ try {
     "supabase/migrations/20261002130000_add_editorial_theme.sql",
     "supabase/migrations/20261007120000_dynamic_blocks.sql",
     "supabase/migrations/20261014120000_custom_domains.sql",
+    "supabase/migrations/20261124120000_secure_analytics_rpc.sql",
+    "supabase/migrations/20261124130000_analytics_retention.sql",
+    "supabase/migrations/20261124140000_require_adult_declaration.sql",
     "supabase/tests/initial_schema.sql",
     "supabase/tests/dynamic_blocks.sql",
     "supabase/tests/custom_domains.sql",
   ]) {
-    docker(["exec", "-i", name, "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1"], readFileSync(path, "utf8"));
+    try {
+      docker(["exec", "-i", name, "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1"], readFileSync(path, "utf8"));
+    } catch (error) {
+      throw new Error(`Failed while applying ${path}: ${error instanceof Error ? error.message : String(error)}`);
+    }
   }
-  console.log("PASS: migration, RLS, grants, onboarding defaults, reserved names, avatars, cascades, dynamic blocks, scheduling, analytics and custom domains.");
+  console.log("PASS: migration, RLS, grants, onboarding defaults, reserved names, avatars, cascades, dynamic blocks, scheduling, analytics retention and custom domains.");
 } finally {
   if (started) docker(["stop", name]);
 }

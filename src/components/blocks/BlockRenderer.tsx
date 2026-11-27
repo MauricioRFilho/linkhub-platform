@@ -13,6 +13,7 @@ import CommunityBlock from "./CommunityBlock";
 import VideoBlock from "./VideoBlock";
 import TextBlock from "./TextBlock";
 import PanelBlock from "./PanelBlock";
+import ContactBlock from "./ContactBlock";
 
 interface BlockRendererProps {
   block: Section | WithChildren<Section>;
@@ -58,6 +59,10 @@ export default function BlockRenderer({ block, index, accentColor }: BlockRender
     case "text": {
       const config = readConfig("text", block.config);
       return config ? <TextBlock title={block.title} markdown={config.markdown} /> : null;
+    }
+    case "contact": {
+      const config = readConfig("contact", block.config) ?? {};
+      return <ContactBlock id={block.id} title={block.title} subtitle={block.subtitle} url={block.url} config={config} index={index} />;
     }
     case "panel": {
       const children = "children" in block ? block.children : [];

@@ -12,12 +12,29 @@ export type Json =
 
 /** Block types stored in `sections.type`. @see supabase/migrations/20261007120000_dynamic_blocks.sql */
 export type SectionTypeValue =
-  | "link" | "header" | "product" | "panel" | "coupon" | "community" | "video" | "text";
+  | "link" | "header" | "product" | "panel" | "coupon" | "community" | "video" | "text" | "contact";
 export type PanelLayoutValue = "list" | "grid" | "carousel" | "spotlight";
 
 export type Database = {
   public: {
     Tables: {
+      adult_declarations: {
+        Row: {
+          user_id: string;
+          policy_version: string;
+          accepted_at: string;
+        };
+        Insert: {
+          user_id: string;
+          policy_version: string;
+          accepted_at?: string;
+        };
+        Update: {
+          policy_version?: string;
+          accepted_at?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           id: string;
@@ -248,9 +265,17 @@ export type Database = {
       };
     };
     Functions: {
+      current_user_has_adult_declaration: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       track_click: {
         Args: { p_section: string; p_kind?: string; p_referrer?: string | null; p_device?: string | null };
         Returns: undefined;
+      };
+      prune_expired_section_clicks: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
       };
       resolve_custom_domain: {
         Args: { p_hostname: string };

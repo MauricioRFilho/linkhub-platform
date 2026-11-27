@@ -144,15 +144,25 @@ Endpoint assíncrono para telemetria de cliques em blocos e cópias de cupom.
 | :--- | :--- | :--- | :--- |
 | `sectionId` | `UUID string` | Sim | Identificador do bloco interagido |
 | `kind` | `"click" \| "copy"` | Não | Tipo de interação (padrão: `"click"`) |
-| `referrer` | `string \| null` | Não | Origem do visitante (document.referrer) |
+| `referrer` | `string \| null` | Não | Origem da página que encaminhou o visitante; enviada como origem/host sem caminho nem query string |
 
 ### Respostas HTTP
 | Código | Significado | Condição |
 | :--- | :--- | :--- |
 | `204 No Content` | Sucesso | Evento registrado via RPC no banco |
 | `400 Bad Request` | Inválido | Formato de UUID ou JSON inválido |
+| `413 Payload Too Large` | Rejeitado | Corpo excede 1 KiB |
 | `422 Unprocessable` | Rejeitado | Bloco não publicado ou inexistente |
-| `429 Too Many Requests` | Rate limit | Mais de 60 requisições por minuto por IP |
+| `429 Too Many Requests` | Rate limit | Mais de 60 requisições por minuto por IP no processo ativo; limite best-effort, não distribuído |
+
+`track_click` só pode ser executada pelo papel `service_role`; o endpoint servidor valida a entrada e usa a chave privada, que nunca é enviada ao browser.
+
+### Retenção de analytics
+
+- A função `prune_expired_section_clicks()` remove eventos com `created_at` anterior a `now() - interval '1 year'` e retorna a quantidade apagada.
+- Apenas `service_role` pode executá-la. Ela é chamada diariamente por `GET /api/cron/prune-analytics`, protegido pelo header `Authorization: Bearer <CRON_SECRET>`.
+- A rotina depende de `CRON_SECRET` e `SUPABASE_SERVICE_ROLE_KEY` configurados no ambiente de produção. Nenhum segredo deve ser registrado no repositório.
+- O horário configurado é 03:00 UTC (meia-noite em Brasília). O resultado retorna apenas `removedEvents` e não contém dados dos eventos.
 
 ---
 
@@ -234,3 +244,25 @@ CREATE TABLE public.custom_domains (
 - Executa consulta DNS TXT `_linkhub.<hostname>`.
 - Registra domínio na Vercel (apex + redirect de www).
 - Atualiza status para `active` ou `misconfigured` via service role.
+
+---
+
+## 7. Conta, elegibilidade e ciclo de vida
+
+### Declaração 18+ (`POST /api/account/age-declaration`)
+- Exige sessão Supabase e requisição same-origin.
+- Rejeita corpos acima de 1 KiB.
+- Body: `{ "accepted": true, "policyVersion": "2026-11-24" }`.
+- O servidor grava somente o identificador da conta, a versão do texto e o horário da declaração em `adult_declarations`; o browser não tem permissão para escrever nessa tabela.
+- A política de `INSERT` em `profiles` exige uma declaração existente. Ela registra uma autodeclaração, não verifica a idade real.
+
+### Exportação (`GET /api/account/export`)
+- Exige sessão e exporta apenas dados do usuário autenticado: conta, perfil, redes, tema, blocos, metadados, domínio, declaração 18+ e eventos de analytics associados.
+- Responde como arquivo JSON com `Cache-Control: private, no-store`.
+
+### Exclusão irreversível (`DELETE /api/account`)
+- Exige sessão, origem same-origin e body `{ "confirmation": "EXCLUIR" }`.
+- Rejeita corpos acima de 256 bytes.
+- O servidor usa `SUPABASE_SERVICE_ROLE_KEY` apenas no runtime servidor. Tenta remover o domínio e alias `www` da Vercel quando há projeto configurado, apaga arquivos do diretório de avatar do usuário e então exclui o usuário Auth.
+- A FK em `profiles` remove por cascata perfil, conteúdo, métricas e declaração. O usuário deve exportar os dados antes; a exclusão não pode ser desfeita. Backups e logs dos provedores seguem prazos próprios não confirmados.
+- Falhas na remoção de domínio ou arquivos interrompem o processo antes da exclusão da conta; falhas entre provedores podem deixar uma limpeza parcial, que deve ser tentada novamente.

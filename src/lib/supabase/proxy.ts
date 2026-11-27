@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseConfig } from "./config";
+import { SUPABASE_COOKIE_OPTIONS } from "./cookies";
 
 /** Routes that require authentication */
 const PROTECTED_ROUTES = ["/dashboard"];
@@ -20,6 +21,7 @@ export async function updateSession(request: NextRequest) {
     url,
     key,
     {
+      cookieOptions: SUPABASE_COOKIE_OPTIONS,
       cookies: {
         getAll() {
           return request.cookies.getAll();

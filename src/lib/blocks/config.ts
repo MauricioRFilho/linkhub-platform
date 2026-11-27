@@ -17,6 +17,7 @@ export interface CouponConfig { code: string; discount?: string; validUntil?: st
 export interface CommunityConfig { platform: CommunityPlatform; members?: string; cta?: string }
 export interface VideoConfig { provider: "youtube" | "tiktok"; videoId: string }
 export interface TextConfig { markdown: string }
+export interface ContactConfig { email?: string; subject?: string; buttonText?: string; description?: string }
 
 export interface BlockConfigMap {
   link: Record<string, never>;
@@ -27,6 +28,7 @@ export interface BlockConfigMap {
   community: CommunityConfig;
   video: VideoConfig;
   text: TextConfig;
+  contact: ContactConfig;
 }
 
 type Raw = Record<string, unknown>;
@@ -105,6 +107,18 @@ export function validateConfig<T extends keyof BlockConfigMap>(type: T, input: u
       if (!markdown) throw new Error("Escreva o texto do bloco.");
       return { markdown } as BlockConfigMap[T];
     }
+    case "contact": {
+      const email = optionalText(raw, "email", 100);
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        throw new Error("Informe um endereço de e-mail válido.");
+      }
+      return {
+        email,
+        subject: optionalText(raw, "subject", 100),
+        buttonText: optionalText(raw, "buttonText", 40),
+        description: optionalText(raw, "description", 200),
+      } as BlockConfigMap[T];
+    }
     case "panel":
       return { showCountdown: raw.showCountdown === true } as BlockConfigMap[T];
     default:
@@ -132,7 +146,7 @@ export function validateBlockUrl(type: string, raw: string): string | null {
     if (requiresUrl(type)) throw new Error("Informe uma URL para este bloco.");
     return null;
   }
-  if (!isSafeProfileLink(value, type === "link" || type === "community")) {
+  if (!isSafeProfileLink(value, type === "link" || type === "community" || type === "contact")) {
     throw new Error("Informe uma URL válida, incluindo https://.");
   }
   return value;

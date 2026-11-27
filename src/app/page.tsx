@@ -16,12 +16,9 @@ export default function LandingPage() {
           >
             Entrar
           </Link>
-          <Link
-            href="/login"
-            className="text-sm px-4 py-2 rounded-xl bg-emerald-600 text-white font-medium hover:bg-emerald-500 transition-colors shadow-sm shadow-emerald-950"
-          >
-            Criar meu perfil
-          </Link>
+          <span className="text-sm px-4 py-2 rounded-xl border border-zinc-800 text-zinc-500">
+            Acesso inicial restrito
+          </span>
         </div>
       </nav>
 
@@ -31,7 +28,7 @@ export default function LandingPage() {
 
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium mb-6">
           <Sparkles className="w-3.5 h-3.5" />
-          Visitas públicas grátis · criação básica grátis para criadores
+          Perfis públicos gratuitos · novos cadastros fechados
         </div>
 
         <h2 className="text-4xl md:text-6xl font-extrabold text-white tracking-tight max-w-3xl leading-tight">
@@ -50,7 +47,7 @@ export default function LandingPage() {
             href="/login"
             className="flex items-center gap-2 px-8 py-3.5 rounded-xl bg-emerald-600 text-white font-medium text-sm hover:bg-emerald-500 transition-all shadow-lg shadow-emerald-500/15"
           >
-            Começar agora — É grátis
+            Entrar com conta existente
             <ArrowRight className="w-4 h-4" />
           </Link>
           <Link
@@ -91,7 +88,12 @@ export default function LandingPage() {
 
       {/* Footer */}
       <footer className="border-t border-zinc-900 py-6 text-center text-xs text-zinc-600">
-        <p>© {new Date().getFullYear()} Code Cadence. Todos os direitos reservados.</p>
+        <p>© {new Date().getFullYear()} Cadence Code. Todos os direitos reservados.</p>
+        <nav aria-label="Documentos legais" className="mt-3 flex justify-center gap-4">
+          <Link className="hover:text-zinc-300" href="/legal/privacidade">Privacidade</Link>
+          <Link className="hover:text-zinc-300" href="/legal/termos">Termos de uso</Link>
+          <Link className="hover:text-zinc-300" href="/legal/cookies">Cookies</Link>
+        </nav>
       </footer>
     </main>
   );

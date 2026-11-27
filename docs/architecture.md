@@ -15,6 +15,7 @@ flowchart TD
         PublicApp["SSR Public Pages (/@username)"]
         Dashboard["Dashboard Administrativo (/dashboard)"]
         AnalyticsAPI["Analytics Route (/api/click)"]
+        AccountAPI["Account APIs (declaration, export, delete)"]
         Middleware["Session & Proxy (proxy.ts)"]
     end
 
@@ -33,6 +34,10 @@ flowchart TD
 
     Criador -->|Login / Gerenciamento| Dashboard
     Dashboard -->|Autenticação| AuthService
+    Dashboard -->|Autodeclaração 18+ e exportação/exclusão| AccountAPI
+    AccountAPI -->|Registro mínimo e perfil sob RLS| PostgreSQL
+    AccountAPI -->|Exclusão de avatar| Storage
+    AccountAPI -->|Exclusão de usuário| AuthService
     Dashboard -->|Upload de Avatar| Storage
     Dashboard -->|CRUD com RLS por dono| PostgreSQL
 ```
@@ -63,9 +68,18 @@ flowchart TD
 1. Quando o visitante clica em um link de produto ou copia um código de cupom:
    - A função `trackBlock(sectionId, kind)` emite um evento via `navigator.sendBeacon("/api/click", payload)`.
    - Por utilizar `sendBeacon`, a requisição não bloqueia nem atrasa a navegação imediata do usuário.
-2. A API em `/api/click/route.ts` aplica rate limiting em memória por IP (sem persistência) e invoca a função RPC PostgreSQL `track_click`.
+2. A API em `/api/click/route.ts` limita o payload, aplica rate limiting best-effort em memória por IP e invoca a função RPC PostgreSQL `track_click` com a chave de serviço no servidor. A chave pública do browser não pode executar essa RPC diretamente.
 3. A função `track_click` é `SECURITY DEFINER` e valida no banco se o bloco está de fato publicado antes de registrar o evento na tabela `section_clicks`.
-4. Os dados agregados são expostos ao dono do perfil através da view indexada `section_click_stats`.
+4. Os dados agregados são expostos ao dono do perfil através da view `section_click_stats`. A tabela não guarda IP nem identificador de cookie; o endpoint mantém o primeiro valor de `x-forwarded-for` em memória para o rate limit.
+5. A função restrita `prune_expired_section_clicks` apaga eventos com mais de um ano. Vercel Cron chama `/api/cron/prune-analytics` diariamente; a rota valida `CRON_SECRET` e executa a função com a chave de serviço. A rotina só funciona em produção depois de configurar esse segredo e implantar a versão.
+
+### D. Elegibilidade e exclusão de conta
+1. O onboarding exige autodeclaração 18+. Uma rota autenticada registra conta, versão e horário sem coletar data de nascimento ou documento.
+2. A tabela privada `adult_declarations` não concede leitura ou escrita ao browser; uma função SQL restrita permite que a política de `profiles` verifique a declaração do usuário autenticado antes de criar perfil.
+3. `/dashboard/account` permite exportar dados em JSON e pedir exclusão irreversível com confirmação textual. A API verifica a sessão e a origem, limpa avatar e domínio externo quando possível e remove o usuário Supabase; FKs apagam os dados associados.
+4. A autodeclaração não confirma idade real. Páginas públicas continuam acessíveis sem login. Logs e backups dos provedores não são apagados por essa rotina e seus prazos ainda não foram confirmados.
+
+As regiões atuais de Vercel e Supabase e os prazos dos logs dos provedores não foram confirmados. `vercel.json` define `gru1` (São Paulo) para Vercel Functions futuras; isso não torna a CDN global regional nem altera a região do projeto Supabase.
 
 ---
 

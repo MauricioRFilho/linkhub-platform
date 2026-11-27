@@ -116,6 +116,13 @@ export default function LinksManagerPage() {
         }
       } else if (values.type === "text") {
         config = { markdown: values.textMarkdown };
+      } else if (values.type === "contact") {
+        config = {
+          email: values.contactEmail || undefined,
+          subject: values.contactSubject || undefined,
+          buttonText: values.contactButtonText || undefined,
+          description: values.contactDescription || undefined,
+        };
       } else if (values.type === "panel") {
         config = { showCountdown: values.panelShowCountdown };
       }

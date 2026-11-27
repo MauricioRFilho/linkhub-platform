@@ -18,6 +18,11 @@ END; $$;
 INSERT INTO auth.users VALUES
  ('33333333-3333-3333-3333-333333333333'),
  ('44444444-4444-4444-4444-444444444444');
+SET ROLE service_role;
+INSERT INTO public.adult_declarations(user_id, policy_version) VALUES
+ ('33333333-3333-3333-3333-333333333333','2026-11-24'),
+ ('44444444-4444-4444-4444-444444444444','2026-11-24');
+RESET ROLE;
 
 SET ROLE authenticated;
 SET request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
@@ -49,17 +54,38 @@ SELECT pg_temp.assert_true((SELECT count(*)=5 FROM public.sections WHERE profile
 
 SET ROLE anon;
 SELECT pg_temp.assert_true((SELECT count(*)=2 FROM public.sections WHERE profile_id='33333333-3333-3333-3333-333333333333'),'anon sees only published');
-SELECT public.track_click('aaaaaaaa-0000-0000-0000-000000000002','copy','instagram.com','mobile');
-SELECT pg_temp.expect_error($$SELECT public.track_click('aaaaaaaa-0000-0000-0000-000000000011','click',NULL,NULL)$$,'22023');
-SELECT pg_temp.expect_error($$SELECT public.track_click('aaaaaaaa-0000-0000-0000-000000000010','click',NULL,NULL)$$,'22023');
+SELECT pg_temp.expect_error($$SELECT public.track_click('aaaaaaaa-0000-0000-0000-000000000002','copy','instagram.com','mobile')$$,'42501');
 SELECT pg_temp.expect_error($$SELECT * FROM public.section_clicks$$,'42501');
 SELECT pg_temp.expect_error($$INSERT INTO public.section_clicks(section_id,profile_id) VALUES('aaaaaaaa-0000-0000-0000-000000000002','33333333-3333-3333-3333-333333333333')$$,'42501');
+RESET ROLE;
+
+SET ROLE service_role;
+SELECT public.track_click('aaaaaaaa-0000-0000-0000-000000000002','copy','instagram.com','mobile');
+SELECT public.track_click('aaaaaaaa-0000-0000-0000-000000000002','click','instagram.com','desktop');
+SELECT pg_temp.expect_error($$SELECT public.track_click('aaaaaaaa-0000-0000-0000-000000000011','click',NULL,NULL)$$,'22023');
+SELECT pg_temp.expect_error($$SELECT public.track_click('aaaaaaaa-0000-0000-0000-000000000010','click',NULL,NULL)$$,'22023');
+RESET ROLE;
 
 SET ROLE authenticated;
+SELECT pg_temp.expect_error($$SELECT public.track_click('aaaaaaaa-0000-0000-0000-000000000002','copy','instagram.com','mobile')$$,'42501');
 SELECT pg_temp.assert_true((SELECT total=1 AND last_7d=1 FROM public.section_click_stats WHERE section_id='aaaaaaaa-0000-0000-0000-000000000002' AND kind='copy'),'owner reads stats');
 SET request.jwt.claim.sub = '44444444-4444-4444-4444-444444444444';
 SELECT pg_temp.assert_true((SELECT count(*)=0 FROM public.section_clicks),'cross tenant clicks hidden');
 SELECT pg_temp.assert_true((SELECT count(*)=0 FROM public.sections WHERE id='aaaaaaaa-0000-0000-0000-000000000010'),'other user cannot see hidden');
+RESET ROLE;
+
+UPDATE public.section_clicks
+SET created_at = now() - interval '1 year' - interval '1 day'
+WHERE kind = 'copy' AND section_id = 'aaaaaaaa-0000-0000-0000-000000000002';
+SET ROLE anon;
+SELECT pg_temp.expect_error($$SELECT public.prune_expired_section_clicks()$$,'42501');
+RESET ROLE;
+SET ROLE authenticated;
+SELECT pg_temp.expect_error($$SELECT public.prune_expired_section_clicks()$$,'42501');
+RESET ROLE;
+SET ROLE service_role;
+SELECT pg_temp.assert_true((SELECT public.prune_expired_section_clicks()=1),'prunes events older than one year');
+SELECT pg_temp.assert_true((SELECT count(*)=1 FROM public.section_clicks WHERE kind='click'),'keeps recent events');
 RESET ROLE;
 
 DELETE FROM public.sections WHERE id='aaaaaaaa-0000-0000-0000-000000000001';

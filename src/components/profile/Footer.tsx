@@ -18,6 +18,11 @@ export default function Footer({ name }: FooterProps) {
       <p className="text-[11px] text-text-muted/40">
         © {new Date().getFullYear()} {name}
       </p>
+      <nav aria-label="Documentos legais do LinkHub" className="mt-3 flex justify-center gap-4 text-[11px] text-text-muted/60">
+        <a className="hover:text-text-muted" href="https://links.cadencecode.com.br/legal/privacidade">Privacidade</a>
+        <a className="hover:text-text-muted" href="https://links.cadencecode.com.br/legal/termos">Termos de uso</a>
+        <a className="hover:text-text-muted" href="https://links.cadencecode.com.br/legal/cookies">Cookies</a>
+      </nav>
     </motion.footer>
   );
 }

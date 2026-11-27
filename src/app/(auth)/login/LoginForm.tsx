@@ -34,13 +34,16 @@ export default function LoginForm({ initialError }: { initialError?: string | nu
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email: email.trim(),
-        options: { emailRedirectTo: getAuthCallbackUrl() },
+        options: {
+          emailRedirectTo: getAuthCallbackUrl(),
+          shouldCreateUser: false,
+        },
       });
 
       if (error) throw error;
       setMessage({
         type: "success",
-        text: "Link mágico enviado! Verifique seu email.",
+        text: "Se houver uma conta com este e-mail, enviaremos um link de acesso.",
       });
     } catch {
       setMessage({ type: "error", text: "Erro ao enviar link. Tente novamente." });
@@ -153,7 +156,7 @@ export default function LoginForm({ initialError }: { initialError?: string | nu
         </div>
 
         <p className="text-center text-xs text-zinc-600 mt-6">
-          Entre com Google ou receba um link de acesso por e-mail.
+          Novos cadastros estão fechados durante o lançamento inicial. Use uma conta existente.
         </p>
       </div>
     </main>

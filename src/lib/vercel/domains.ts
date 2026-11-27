@@ -169,3 +169,24 @@ export async function removeDomainFromVercel(domain: string): Promise<boolean> {
 
   return true;
 }
+
+/** Removes both project aliases and fails if a configured Vercel mapping remains. */
+export async function removeDomainFromVercelStrict(domain: string): Promise<void> {
+  const { token, projectId } = getVercelCredentials();
+  if (!projectId) return;
+  if (!token) throw new Error("Vercel credentials are not configured.");
+
+  for (const candidate of [domain, `www.${domain}`]) {
+    const response = await fetch(
+      `${VERCEL_API_BASE}/v9/projects/${encodeURIComponent(projectId)}/domains/${encodeURIComponent(candidate)}`,
+      {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    );
+
+    if (!response.ok && response.status !== 404) {
+      throw new Error(`Vercel could not remove domain (${response.status}).`);
+    }
+  }
+}

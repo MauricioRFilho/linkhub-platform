@@ -11,6 +11,7 @@ import {
   ExternalLink,
   BarChart3,
   Globe,
+  Settings,
 } from "lucide-react";
 
 const NAV_ITEMS = [
@@ -19,6 +20,7 @@ const NAV_ITEMS = [
   { href: "/dashboard/analytics", label: "Analytics", icon: BarChart3 },
   { href: "/dashboard/domain", label: "Domínio", icon: Globe },
   { href: "/dashboard/profile", label: "Perfil", icon: User },
+  { href: "/dashboard/account", label: "Conta", icon: Settings },
   { href: "/dashboard/theme", label: "Tema", icon: Palette },
 ] as const;
 

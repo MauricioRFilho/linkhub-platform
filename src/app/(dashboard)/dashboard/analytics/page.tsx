@@ -36,7 +36,7 @@ export default function AnalyticsDashboardPage() {
           Analytics & Conversão
         </h1>
         <p className="text-zinc-400 text-sm">
-          Acompanhe cliques, cupons copiados e o desempenho dos seus blocos e recomendações (100% anônimo e em tempo real).
+          Acompanhe cliques e cupons copiados. Os eventos não incluem IP nem identificador persistente do visitante; a meta de retenção é de 12 meses.
         </p>
       </div>
 
