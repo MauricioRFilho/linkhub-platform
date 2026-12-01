@@ -261,6 +261,7 @@ async function syncEnv(projectIdentifier = null) {
     "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
     "NEXT_PUBLIC_APP_URL",
     "SUPABASE_SERVICE_ROLE_KEY",
+    "CRON_SECRET",
   ];
 
   let synced = 0;

@@ -1,21 +1,14 @@
-import { timingSafeEqual } from "node:crypto";
+import { hasValidBearerSecret } from "@/lib/http/cron-auth";
 import { createServiceClient } from "@/lib/supabase/service";
 
 export const runtime = "nodejs";
 
-function hasValidSecret(request: Request, secret: string): boolean {
-  const authorization = request.headers.get("authorization") ?? "";
-  const prefix = "Bearer ";
-  if (!authorization.startsWith(prefix)) return false;
-
-  const received = Buffer.from(authorization.slice(prefix.length));
-  const expected = Buffer.from(secret);
-  return received.length === expected.length && timingSafeEqual(received, expected);
-}
-
+/**
+ * Daily retention cron handler that purges analytics events older than 12 months.
+ * @see docs/contracts.md
+ */
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET;
-  if (!secret || !hasValidSecret(request, secret)) {
+  if (!hasValidBearerSecret(request, process.env.CRON_SECRET)) {
     return Response.json({ error: "Não autorizado" }, { status: 401, headers: { "Cache-Control": "no-store" } });
   }
 

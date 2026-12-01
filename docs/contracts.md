@@ -157,12 +157,13 @@ Endpoint assíncrono para telemetria de cliques em blocos e cópias de cupom.
 
 `track_click` só pode ser executada pelo papel `service_role`; o endpoint servidor valida a entrada e usa a chave privada, que nunca é enviada ao browser.
 
-### Retenção de analytics
+### Retenção de analytics e keep-alive do Supabase
 
 - A função `prune_expired_section_clicks()` remove eventos com `created_at` anterior a `now() - interval '1 year'` e retorna a quantidade apagada.
-- Apenas `service_role` pode executá-la. Ela é chamada diariamente por `GET /api/cron/prune-analytics`, protegido pelo header `Authorization: Bearer <CRON_SECRET>`.
-- A rotina depende de `CRON_SECRET` e `SUPABASE_SERVICE_ROLE_KEY` configurados no ambiente de produção. Nenhum segredo deve ser registrado no repositório.
-- O horário configurado é 03:00 UTC (meia-noite em Brasília). O resultado retorna apenas `removedEvents` e não contém dados dos eventos.
+- Apenas `service_role` pode executá-la. Ela é chamada diariamente por `GET /api/cron/prune-analytics` (03:00 UTC), protegido pelo header `Authorization: Bearer <CRON_SECRET>`.
+- Adicionalmente, `GET /api/cron/keep-alive` é executado diariamente (15:00 UTC) com o mesmo header `Authorization: Bearer <CRON_SECRET>`, realizando uma consulta leve (`SELECT id FROM profiles LIMIT 1`) via `service_role` para manter o projeto Supabase ativo mesmo em dias sem tráfego orgânico.
+- Ambas as rotinas dependem de `CRON_SECRET` e `SUPABASE_SERVICE_ROLE_KEY` configurados no ambiente de produção. Nenhum segredo deve ser registrado no repositório.
+- O horário configurado para `prune-analytics` é 03:00 UTC (meia-noite em Brasília) e para `keep-alive` é 15:00 UTC (12:00 em Brasília).
 
 ---
 
