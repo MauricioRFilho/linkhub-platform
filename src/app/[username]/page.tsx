@@ -15,6 +15,20 @@ import { scheduleStatus } from "@/lib/blocks/schedule";
  */
 export const revalidate = 60;
 
+/** Allow any username not pre-built at compile time to be rendered and cached on-demand. */
+export const dynamicParams = true;
+
+/**
+ * Enables Next.js ISR (`● SSG` with on-demand fallback) for the `[username]`
+ * dynamic segment without coupling `next build` to live database availability.
+ * Without `generateStaticParams`, Next.js treats `[username]` as `ƒ (Dynamic)`
+ * and emits `cache-control: private, no-store`, bypassing Vercel Edge Cache.
+ * @see docs/architecture.md
+ */
+export async function generateStaticParams() {
+  return [];
+}
+
 interface Props {
   params: Promise<{ username: string }>;
 }
