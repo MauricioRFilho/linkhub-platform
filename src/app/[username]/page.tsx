@@ -1,69 +1,82 @@
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
+import { createPublicClient } from "@/lib/supabase/public";
+import type { Profile, Social, Theme, Section, Meta } from "@/types/database";
 import ProfilePage from "./ProfilePage";
 import { buildTree } from "@/lib/blocks/tree";
 import { scheduleStatus } from "@/lib/blocks/schedule";
 
-export const dynamic = "force-dynamic";
+/**
+ * Edge ISR revalidation window (seconds).
+ * Why: keeps public profiles cached at the Vercel edge (`gru1`) instead of
+ * waiting on cross-region Supabase queries on every visit, while on-demand
+ * `revalidatePath` invalidates immediately after dashboard edits.
+ */
+export const revalidate = 60;
 
 interface Props {
   params: Promise<{ username: string }>;
 }
 
+interface PublicProfileRpcPayload {
+  profile: Profile | null;
+  socials: Social[];
+  theme: Theme | null;
+  sections: Section[];
+  meta: Meta | null;
+  customDomain: string | null;
+}
+
 /**
- * Fetches all profile data for a given username.
- * Returns null if the username doesn't exist.
+ * Fetches all public profile data in a single PostgreSQL RPC round-trip.
+ * Wrapped in `React.cache` so `generateMetadata` and `UserProfilePage` share
+ * the exact same invocation during SSR/ISR rendering.
  */
-async function getProfileData(username: string) {
-  const supabase = await createClient();
+const getProfileData = cache(async (username: string) => {
+  const supabase = createPublicClient();
+  const { data: raw, error } = await supabase.rpc("get_public_profile", {
+    p_username: username,
+  });
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("username", username)
-    .single();
+  if (error || !raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return null;
+  }
 
-  if (!profile) return null;
-
-  const [socialsRes, themeRes, sectionsRes, metaRes, domainRes] = await Promise.all([
-    supabase
-      .from("socials")
-      .select("*")
-      .eq("profile_id", profile.id)
-      .order("sort_order"),
-    supabase
-      .from("themes")
-      .select("*")
-      .eq("profile_id", profile.id)
-      .single(),
-    supabase
-      .from("sections")
-      .select("*")
-      .eq("profile_id", profile.id)
-      .eq("active", true)
-      .order("sort_order"),
-    supabase
-      .from("meta")
-      .select("*")
-      .eq("profile_id", profile.id)
-      .single(),
-    supabase.rpc("profile_custom_domain", { p_profile: profile.id }),
-  ]);
+  const payload = raw as unknown as PublicProfileRpcPayload;
+  if (!payload.profile) return null;
 
   // RLS already hides unpublished blocks; filtering again keeps the page
   // correct even if this query ever runs with elevated credentials.
-  const published = (sectionsRes.data ?? []).filter((s) => scheduleStatus(s) === "live");
+  const published = (payload.sections ?? []).filter((s) => scheduleStatus(s) === "live");
+
+  const defaultTheme: Theme = {
+    id: "",
+    profile_id: payload.profile.id,
+    accent_color: "#10b981",
+    style: "dark",
+    template: "classic",
+    custom_css: null,
+  };
+
+  const defaultMeta: Meta = {
+    id: "",
+    profile_id: payload.profile.id,
+    title: null,
+    description: null,
+    og_image_url: null,
+    lang: "pt-BR",
+  };
 
   return {
-    profile,
-    socials: socialsRes.data ?? [],
-    theme: themeRes.data!,
+    profile: payload.profile,
+    socials: payload.socials ?? [],
+    theme: payload.theme ?? defaultTheme,
     sections: buildTree(published),
-    meta: metaRes.data!,
-    customDomain: (domainRes.data as string | null) ?? null,
+    meta: payload.meta ?? defaultMeta,
+    customDomain: payload.customDomain ?? null,
   };
-}
+});
 
 /** Dynamic SEO metadata per profile */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -106,8 +119,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 /**
- * Public profile page — SSR for SEO.
- * Middleware rewrites /@username → /username, so this catches both.
+ * Public profile page — ISR + SSR for SEO.
+ * Middleware rewrites /@username → /username (and custom domain / → /username),
+ * so this route serves both canonical and custom domain views from edge cache.
  */
 export default async function UserProfilePage({ params }: Props) {
   const { username } = await params;

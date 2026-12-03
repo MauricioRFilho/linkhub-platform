@@ -4,6 +4,7 @@ import { useState, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Section, Database, Json } from "@/types/database";
 import type { Preset } from "@/lib/blocks/presets";
+import { triggerProfileRevalidation } from "@/lib/cache/revalidate-profile";
 
 type NewSection = Omit<Section, "id" | "created_at" | "profile_id">;
 type SectionUpdate = Database["public"]["Tables"]["sections"]["Update"];
@@ -45,6 +46,7 @@ export function useLinks(): UseLinksReturn {
           .single();
 
         if (err) throw err;
+        triggerProfileRevalidation();
         return data;
       } catch (err) {
         setError(err instanceof Error ? err.message : "Erro ao adicionar");
@@ -67,6 +69,7 @@ export function useLinks(): UseLinksReturn {
           .eq("id", id);
 
         if (err) throw err;
+        triggerProfileRevalidation();
         return true;
       } catch (err) {
         setError(err instanceof Error ? err.message : "Erro ao atualizar");
@@ -89,6 +92,7 @@ export function useLinks(): UseLinksReturn {
           .eq("id", id);
 
         if (err) throw err;
+        triggerProfileRevalidation();
         return true;
       } catch (err) {
         setError(err instanceof Error ? err.message : "Erro ao deletar");
@@ -113,6 +117,7 @@ export function useLinks(): UseLinksReturn {
         const failed = results.find((r) => r.error);
         if (failed?.error) throw failed.error;
 
+        triggerProfileRevalidation();
         return true;
       } catch (err) {
         setError(err instanceof Error ? err.message : "Erro ao reordenar");
@@ -180,6 +185,7 @@ export function useLinks(): UseLinksReturn {
           if (childrenErr) throw childrenErr;
         }
 
+        triggerProfileRevalidation();
         return true;
       } catch (err) {
         setError(err instanceof Error ? err.message : "Erro ao aplicar preset");
@@ -248,6 +254,7 @@ export function useLinks(): UseLinksReturn {
           if (childErr) throw childErr;
         }
 
+        triggerProfileRevalidation();
         return true;
       } catch (err) {
         setError(err instanceof Error ? err.message : "Erro ao duplicar");

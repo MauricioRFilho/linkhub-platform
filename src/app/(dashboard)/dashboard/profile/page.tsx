@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { Loader2, Check, User, Link as LinkIcon, Sparkles, Upload } from "lucide-react";
 import { normalizeUsername, validateUsername } from "@/lib/utils/username";
 import { handleToUrl, isHandlePlatform, urlToHandle } from "@/lib/socials/handles";
+import { triggerProfileRevalidation } from "@/lib/cache/revalidate-profile";
 
 const SUPPORTED_SOCIALS = [
   { platform: "instagram", label: "Instagram", placeholder: "seu.usuario ou @seu.usuario", isHandle: true },
@@ -197,6 +198,7 @@ export default function ProfileSettingsPage() {
       setLanguageDraft(language);
       setAvatarFile(null);
       setSuccess(true);
+      triggerProfileRevalidation();
       await refetch();
       setTimeout(() => setSuccess(false), 3000);
     } catch (err) {

@@ -35,9 +35,9 @@ export default function CommunityBlock({ id, title, subtitle, url, config, index
       target="_blank"
       rel="noopener noreferrer"
       onClick={() => trackBlock(id)}
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, delay: 0.1 + index * 0.05 }}
+      transition={{ duration: 0.2, delay: Math.min(index, 4) * 0.025 }}
       className="block-community group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl border border-border bg-bg-card px-4 py-3.5 transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       style={{ "--brand": style.color } as React.CSSProperties}
     >

@@ -54,6 +54,7 @@ SELECT pg_temp.assert_true((SELECT count(*)=5 FROM public.sections WHERE profile
 
 SET ROLE anon;
 SELECT pg_temp.assert_true((SELECT count(*)=2 FROM public.sections WHERE profile_id='33333333-3333-3333-3333-333333333333'),'anon sees only published');
+SELECT pg_temp.assert_true((SELECT jsonb_array_length(public.get_public_profile('blocks-owner')->'sections')=2),'get_public_profile respects RLS');
 SELECT pg_temp.expect_error($$SELECT public.track_click('aaaaaaaa-0000-0000-0000-000000000002','copy','instagram.com','mobile')$$,'42501');
 SELECT pg_temp.expect_error($$SELECT * FROM public.section_clicks$$,'42501');
 SELECT pg_temp.expect_error($$INSERT INTO public.section_clicks(section_id,profile_id) VALUES('aaaaaaaa-0000-0000-0000-000000000002','33333333-3333-3333-3333-333333333333')$$,'42501');

@@ -62,9 +62,9 @@ export default function ContactBlock({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, delay: 0.1 + index * 0.05 }}
+      transition={{ duration: 0.2, delay: Math.min(index, 4) * 0.025 }}
       className="block-contact relative w-full overflow-hidden rounded-2xl border border-border bg-bg-card p-4 transition-all duration-200 hover:border-accent/40"
     >
       {/* Top Header */}

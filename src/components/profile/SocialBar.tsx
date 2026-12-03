@@ -97,9 +97,9 @@ interface SocialBarProps {
 export default function SocialBar({ socials, accentColor }: SocialBarProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 6 }}
+      initial={{ opacity: 0, y: 4 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.25 }}
+      transition={{ duration: 0.2, delay: 0.06 }}
       className="flex items-center gap-2.5 mt-5"
     >
       {socials.filter((social) => isSafeProfileLink(social.url)).map((s) => {

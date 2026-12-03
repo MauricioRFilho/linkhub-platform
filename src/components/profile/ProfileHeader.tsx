@@ -11,9 +11,9 @@ interface ProfileHeaderProps {
 export default function ProfileHeader({ name, bio }: ProfileHeaderProps) {
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.15 }}
+      transition={{ duration: 0.2, delay: 0.04 }}
       className="text-center mt-4"
     >
       <h1 className="public-profile-title text-xl font-bold text-text tracking-tight">{name}</h1>

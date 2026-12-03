@@ -285,6 +285,10 @@ export type Database = {
         Args: { p_profile: string };
         Returns: string | null;
       };
+      get_public_profile: {
+        Args: { p_username: string };
+        Returns: Json | null;
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

@@ -35,6 +35,8 @@ try {
     "supabase/migrations/20261124120000_secure_analytics_rpc.sql",
     "supabase/migrations/20261124130000_analytics_retention.sql",
     "supabase/migrations/20261124140000_require_adult_declaration.sql",
+    "supabase/migrations/20261127100000_add_contact_block.sql",
+    "supabase/migrations/20261203110000_public_profile_rpc.sql",
     "supabase/tests/initial_schema.sql",
     "supabase/tests/dynamic_blocks.sql",
     "supabase/tests/custom_domains.sql",

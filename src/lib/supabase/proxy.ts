@@ -14,6 +14,27 @@ const AUTH_ROUTES = ["/login"];
  * Refreshes auth tokens and protects dashboard routes.
  */
 export async function updateSession(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  // Rewrite /@username to /username immediately without hitting Supabase Auth;
+  // public profiles do not depend on visitor sessions and benefit from edge ISR caching.
+  if (pathname.startsWith("/@")) {
+    const username = pathname.slice(2);
+    const url = request.nextUrl.clone();
+    url.pathname = `/${username}`;
+    return NextResponse.rewrite(url, { request });
+  }
+
+  const isProtected = PROTECTED_ROUTES.some((route) =>
+    pathname === route || pathname.startsWith(`${route}/`)
+  );
+  const isAuthRoute = AUTH_ROUTES.includes(pathname);
+
+  // Skip Supabase Auth round-trips on public routes (home, /username, /legal/*, /api/*).
+  if (!isProtected && !isAuthRoute) {
+    return NextResponse.next({ request });
+  }
+
   let supabaseResponse = NextResponse.next({ request });
   const { url, key } = getSupabaseConfig();
 
@@ -56,20 +77,7 @@ export async function updateSession(request: NextRequest) {
     return response;
   }
 
-  const { pathname } = request.nextUrl;
-
-  // Rewrite /@username to /username for Next.js routing
-  if (pathname.startsWith("/@")) {
-    const username = pathname.slice(2);
-    const url = request.nextUrl.clone();
-    url.pathname = `/${username}`;
-    return withSession(NextResponse.rewrite(url, { request }));
-  }
-
   // Protect dashboard routes
-  const isProtected = PROTECTED_ROUTES.some((route) =>
-    pathname === route || pathname.startsWith(`${route}/`)
-  );
   if (isProtected && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
@@ -78,7 +86,6 @@ export async function updateSession(request: NextRequest) {
   }
 
   // Redirect logged-in users away from auth pages
-  const isAuthRoute = AUTH_ROUTES.includes(pathname);
   if (isAuthRoute && user) {
     const url = request.nextUrl.clone();
     url.pathname = "/dashboard";

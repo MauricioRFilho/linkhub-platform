@@ -48,9 +48,9 @@ export default function PanelBlock({ title, subtitle, layout, endsAt, showCountd
   const spotlight = layout === "spotlight";
   return (
     <motion.section
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.1 + index * 0.05 }}
+      transition={{ duration: 0.22, delay: Math.min(index, 4) * 0.03 }}
       aria-label={title}
       className={`w-full ${spotlight ? "panel-spotlight relative rounded-3xl border border-accent/40 bg-bg-card/60 p-4" : "py-1"}`}
     >

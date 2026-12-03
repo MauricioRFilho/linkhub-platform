@@ -3,7 +3,7 @@
 import { motion } from "framer-motion";
 import { ExternalLink } from "lucide-react";
 import Image from "next/image";
-import { safeImageSource } from "@/lib/utils/public-url";
+import { isVercelOptimizableImage, safeImageSource } from "@/lib/utils/public-url";
 
 interface ProductItemProps {
   title: string;
@@ -50,9 +50,9 @@ export default function ProductItem({
       onClick={onClick}
       target="_blank"
       rel="noopener noreferrer"
-      initial={{ opacity: 0, y: 12 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, delay: 0.1 + index * 0.05 }}
+      transition={{ duration: 0.2, delay: Math.min(index, 4) * 0.025 }}
       className="public-profile-link-card group relative flex items-center w-full px-4 py-3.5 rounded-2xl bg-bg-card border border-border transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
       style={{ "--link-accent": accentColor } as React.CSSProperties}
     >
@@ -65,7 +65,7 @@ export default function ProductItem({
             fill
             className="object-cover"
             sizes="40px"
-            unoptimized
+            unoptimized={!isVercelOptimizableImage(imageSource)}
           />
         </div>
       )}

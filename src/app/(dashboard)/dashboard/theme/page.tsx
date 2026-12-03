@@ -5,6 +5,7 @@ import { useProfile } from "@/lib/hooks/useProfile";
 import { createClient } from "@/lib/supabase/client";
 import { Loader2, Check, Sparkles, Sun, Moon } from "lucide-react";
 import type { ThemeTemplate, ThemeStyle } from "@/types/database";
+import { triggerProfileRevalidation } from "@/lib/cache/revalidate-profile";
 
 const PALETTE = [
   { name: "Emerald", hex: "#10b981" },
@@ -67,6 +68,7 @@ export default function ThemeCustomizerPage() {
       if (error) throw error;
 
       setSuccess(true);
+      triggerProfileRevalidation();
       await refetch();
       setTimeout(() => setSuccess(false), 3000);
     } catch (err) {

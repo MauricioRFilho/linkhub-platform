@@ -12,7 +12,7 @@ export default function Footer({ name }: FooterProps) {
     <motion.footer
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ delay: 1, duration: 0.5 }}
+      transition={{ delay: 0.12, duration: 0.25 }}
       className="mt-auto pt-16 pb-8 text-center"
     >
       <p className="text-[11px] text-text-muted/40">

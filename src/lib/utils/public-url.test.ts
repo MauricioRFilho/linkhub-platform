@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isSafeProfileLink, safeImageSource } from "./public-url.ts";
+import { isSafeProfileLink, safeImageSource, isVercelOptimizableImage } from "./public-url.ts";
 
 test("allows safe profile links and contact links", () => {
   assert.equal(isSafeProfileLink("https://example.com"), true);
@@ -23,4 +23,12 @@ test("accepts only web URLs or local paths for profile images", () => {
   assert.equal(safeImageSource("javascript:alert(1)"), null);
   assert.equal(safeImageSource("data:image/png;base64,AA=="), null);
   assert.equal(safeImageSource("//cdn.example.com/avatar.png"), null);
+});
+
+test("identifies Vercel-optimizable Supabase and local image sources", () => {
+  assert.equal(isVercelOptimizableImage("https://dnzmcgeuhblxrlpvbcmz.supabase.co/storage/v1/object/public/avatars/a.jpg"), true);
+  assert.equal(isVercelOptimizableImage("/avatar.png"), true);
+  assert.equal(isVercelOptimizableImage("https://cdn.example.com/avatar.png"), false);
+  assert.equal(isVercelOptimizableImage("http://dnzmcgeuhblxrlpvbcmz.supabase.co/a.jpg"), false);
+  assert.equal(isVercelOptimizableImage(null), false);
 });

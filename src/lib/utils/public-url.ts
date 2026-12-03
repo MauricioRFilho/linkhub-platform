@@ -24,3 +24,20 @@ export function safeImageSource(value: string | null | undefined): string | null
     return null;
   }
 }
+
+/**
+ * Returns true when an image URL matches Next.js `images.remotePatterns` (`*.supabase.co`)
+ * or a local `/` path, enabling Vercel Edge Image Optimization (WebP/AVIF).
+ * Arbitrary third-party hosts stay `unoptimized` so Next/Image never throws at runtime.
+ */
+export function isVercelOptimizableImage(value: string | null | undefined): boolean {
+  const candidate = safeImageSource(value);
+  if (!candidate) return false;
+  if (candidate.startsWith("/")) return true;
+  try {
+    const url = new URL(candidate);
+    return url.protocol === "https:" && url.hostname.toLowerCase().endsWith(".supabase.co");
+  } catch {
+    return false;
+  }
+}

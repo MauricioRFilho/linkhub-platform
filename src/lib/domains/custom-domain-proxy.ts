@@ -1,7 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import { getSupabaseConfig } from "@/lib/supabase/config";
-import type { Database } from "@/types/database";
+import { createPublicClient } from "@/lib/supabase/public";
 
 interface CacheEntry {
   username: string | null;
@@ -10,18 +8,6 @@ interface CacheEntry {
 
 const CACHE_TTL_MS = 60_000;
 const domainResolutionCache = new Map<string, CacheEntry>();
-
-let cachedSupabase: ReturnType<typeof createClient<Database>> | null = null;
-
-function getProxySupabase() {
-  if (!cachedSupabase) {
-    const { url, key } = getSupabaseConfig();
-    cachedSupabase = createClient<Database>(url, key, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-  }
-  return cachedSupabase;
-}
 
 /**
  * Resolves a hostname to a profile username using an in-memory 60s cache.
@@ -36,7 +22,7 @@ export async function resolveDomainToUsername(hostname: string): Promise<string 
   }
 
   try {
-    const supabase = getProxySupabase();
+    const supabase = createPublicClient();
     const { data } = await supabase.rpc("resolve_custom_domain", {
       p_hostname: normalized,
     });
