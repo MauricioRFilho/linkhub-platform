@@ -41,11 +41,15 @@ NEXT_PUBLIC_CUSTOM_DOMAINS_ENABLED=false
 
 # Segredo dos endpoints /api/cron/* (gere com: openssl rand -hex 32)
 CRON_SECRET=gere-um-segredo-longo-e-aleatorio
+
+# Porta HTTP publicada em 127.0.0.1 na VPS (padrão: 3010 para não colidir com outros apps na 3000)
+VPS_APP_PORT=3010
 ```
 
 ### Observações importantes sobre variáveis na VPS
 
 - **`BUILD_STANDALONE` é apenas de build-time:** o [`Dockerfile`](../Dockerfile) já define `ENV BUILD_STANDALONE=true` no estágio `builder`. Você **não** precisa colocá-la no `.env.production` nem mantê-la em runtime (e ela **não** deve ficar ativa na Vercel).
+- **`VPS_APP_PORT` vs. porta interna `3000`:** `VPS_APP_PORT` altera apenas a porta publicada no loopback do host (`127.0.0.1:${VPS_APP_PORT:-3010}:3000`). **Não** defina `PORT=` no `.env.production` para que o Node.js interno e o `HEALTHCHECK` do container continuem usando `3000`.
 - **`VERCEL_TOKEN` e `VERCEL_PROJECT_ID` não são necessários na VPS:** a integração com a API de domínios da Vercel só é usada no deploy da Vercel; na VPS (especialmente com `NEXT_PUBLIC_CUSTOM_DOMAINS_ENABLED=false`), essas variáveis devem ser omitidas.
 - **`NEXT_PUBLIC_*` são embutidas no bundle durante o `docker build`:** sempre que alterar qualquer variável `NEXT_PUBLIC_*`, reconstrua a imagem com `--build`.
 - **`NEXT_IMAGE_UNOPTIMIZED=true` (opcional):** se quiser desabilitar a otimização de imagens no servidor Next.js (reduzindo uso de CPU/RAM na VPS), passe como variável de build ou `ARG` quando necessário (`next.config.ts` lê `NEXT_IMAGE_UNOPTIMIZED` no build).
@@ -64,12 +68,12 @@ Verifique se o container ficou saudável (`healthy`) usando o endpoint `/api/hea
 
 ```bash
 docker compose -f docker-compose.vps.yml ps
-curl -i http://127.0.0.1:3000/api/health
+curl -i http://127.0.0.1:3010/api/health
 ```
 
 Resposta esperada: HTTP `200 OK` com `{"ok":true}` e `Cache-Control: no-store`.
 
-> A porta `3000` é vinculada exclusivamente a `127.0.0.1:3000:3000`, evitando exposição direta do Node.js para a internet pública. Todo tráfego externo deve passar pelo reverse proxy.
+> A porta publicada é vinculada exclusivamente a `127.0.0.1:${VPS_APP_PORT:-3010}:3000` (padrão `3010`), evitando conflito com serviços na porta `3000` e exposição direta do Node.js para a internet pública. Todo tráfego externo deve passar pelo reverse proxy.
 
 ---
 
@@ -92,7 +96,8 @@ Exemplo de `/etc/caddy/Caddyfile`:
 links.cadencecode.com.br {
     encode gzip zstd
 
-    reverse_proxy 127.0.0.1:3000 {
+    # Alinhe a porta com VPS_APP_PORT do .env.production (padrão: 3010)
+    reverse_proxy 127.0.0.1:3010 {
         health_uri /api/health
         health_interval 30s
     }
@@ -127,7 +132,7 @@ server {
     ssl_certificate_key /etc/letsencrypt/live/links.cadencecode.com.br/privkey.pem;
 
     location / {
-        proxy_pass http://127.0.0.1:3000;
+        proxy_pass http://127.0.0.1:3010; # Alinhe com VPS_APP_PORT do .env.production (padrão: 3010)
         proxy_http_version 1.1;
 
         proxy_set_header Host $host;
@@ -162,14 +167,14 @@ Abra o crontab (`crontab -e`) e adicione (ajuste `/opt/linkhub/.env.production` 
 CRON_TZ=UTC
 SHELL=/bin/bash
 
-0 3 * * * set -a && source /opt/linkhub/.env.production && set +a && curl -fsS -H "Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3000/api/cron/prune-analytics >/dev/null
-0 15 * * * set -a && source /opt/linkhub/.env.production && set +a && curl -fsS -H "Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3000/api/cron/keep-alive >/dev/null
+0 3 * * * set -a && source /opt/linkhub/.env.production && set +a && curl -fsS -H "Authorization: Bearer $CRON_SECRET" "http://127.0.0.1:${VPS_APP_PORT:-3010}/api/cron/prune-analytics" >/dev/null
+0 15 * * * set -a && source /opt/linkhub/.env.production && set +a && curl -fsS -H "Authorization: Bearer $CRON_SECRET" "http://127.0.0.1:${VPS_APP_PORT:-3010}/api/cron/keep-alive" >/dev/null
 ```
 
 > **Teste manual imediato:**
 > ```bash
 > set -a && source .env.production && set +a
-> curl -i -H "Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3000/api/cron/keep-alive
+> curl -i -H "Authorization: Bearer $CRON_SECRET" "http://127.0.0.1:${VPS_APP_PORT:-3010}/api/cron/keep-alive"
 > ```
 
 ---

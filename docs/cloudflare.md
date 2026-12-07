@@ -108,7 +108,7 @@ Para migrar `links.cadencecode.com.br` da Vercel para uma VPS Linux (Docker + Ca
 
 1. **Suba e valide a VPS antes da virada de DNS:**
    - Configure `.env.production` na VPS conforme [`docs/vps-deploy.md`](./vps-deploy.md).
-   - Use [`scripts/vps.mjs`](../scripts/vps.mjs) (`npm run vps check`, `npm run vps deploy`, `npm run vps status`) para garantir que o container responde `200 OK` em `http://127.0.0.1:3000/api/health` e que o proxy reverso (Caddy ou Nginx) está escutando nas portas `80` e `443`.
+   - Use [`scripts/vps.mjs`](../scripts/vps.mjs) (`npm run vps check`, `npm run vps deploy`, `npm run vps status`) para garantir que o container responde `200 OK` em `http://127.0.0.1:${VPS_APP_PORT:-3010}/api/health` e que o proxy reverso (Caddy ou Nginx) está escutando nas portas `80` e `443`.
 2. **Inspecione os registros DNS atuais:**
    ```bash
    npm run cf dns cadencecode.com.br
