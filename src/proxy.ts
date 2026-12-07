@@ -9,8 +9,15 @@ export async function proxy(request: NextRequest) {
   const host = hostFromHeader(
     request.headers.get("x-forwarded-host") || request.headers.get("host")
   );
+  const { pathname } = request.nextUrl;
 
-  if (!isPlatformHost(host, platformHosts)) {
+  // Keep loopback healthchecks and VPS cron endpoints reachable even if
+  // PLATFORM_HOSTS only lists external public domains.
+  const isLoopbackOperationalCall =
+    (host === "127.0.0.1" || host === "localhost") &&
+    (pathname === "/api/health" || pathname.startsWith("/api/cron/"));
+
+  if (!isLoopbackOperationalCall && !isPlatformHost(host, platformHosts)) {
     return await handleCustomDomain(request, host);
   }
 

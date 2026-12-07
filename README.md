@@ -43,9 +43,9 @@ linkhub-platform/
 │   │   ├── page.tsx                # Landing page institucional
 │   │   └── layout.tsx              # Root layout
 │   ├── components/
-│   │   ├── profile/AdBanner.tsx    # Componente documentado, não exibido
+│   │   ├── blocks/                 # Renderizadores públicos de blocos
 │   │   ├── dashboard/DashboardShell.tsx
-│   │   └── profile/                # Avatar, ProfileHeader, LinkCard, ProductCard, SocialBar
+│   │   └── profile/                # Avatar, ProfileHeader, LinkItem, ProductItem, SocialBar, Footer
 │   ├── lib/
 │   │   ├── hooks/                  # useProfile, useLinks
 │   │   ├── supabase/               # client.ts, server.ts, proxy.ts, config.ts
@@ -101,9 +101,9 @@ Acesse:
 
 ## Domínios e anúncios
 
-Perfis públicos usam o caminho `/@usuario` no host configurado para a aplicação. Roteamento por domínio próprio ainda não foi implementado.
+Perfis públicos usam o caminho `/@usuario` no host configurado para a aplicação (com suporte interno a domínios próprios já configurados via `custom_domains`). O cadastro de novos domínios próprios permanece pausado enquanto `NEXT_PUBLIC_CUSTOM_DOMAINS_ENABLED` não estiver como `true`.
 
-`AdBanner.tsx` permanece no repositório como componente documentado, mas não é renderizado nas páginas públicas. Anúncios e monetização continuam em aberto; não há anúncios ativos.
+Não há anúncios ativos nas páginas públicas; monetização continua em aberto em [context.md](context.md).
 
 ---
 
