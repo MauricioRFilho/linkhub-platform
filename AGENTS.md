@@ -106,14 +106,20 @@ Os agentes locais ficam em `.codex/agents/`:
 - `linkhub_tester` — executa e relata os quality gates e testes relevantes sem alterar o código.
 - `business_validator` — avalia problema, utilidade, diferenciação e evidências de demanda; separa fatos de hipóteses.
 - `linkhub_pricing` — analisa propostas de planos pagos do LinkHub com fontes atuais e valores em BRL.
+- `linkhub_marketing` — define posicionamento honesto, aquisição orgânica de baixo custo e distribuição com base nos recursos reais do produto.
+- `linkhub_sales` — conduz prospecção orgânica, abordagem consultiva e onboarding assistido sem promessas fora do escopo atual.
+- `linkhub_ops` — apoia rotinas operacionais de baixo custo, saúde de deploy, crons de retenção/keep-alive, feature flags e triagem LGPD sem expor segredos.
 
-A monetização segue **em aberto** em [context.md](context.md). O agente de preços produz recomendações e experimentos; não define planos nem altera o produto. A skill de descoberta instalada no projeto fica em `.agents/skills/find-skills/SKILL.md`.
+A monetização segue **em aberto** em [context.md](context.md). O agente de preços produz recomendações e experimentos; não define planos nem altera o produto. O playbook de lançamento orgânico fica em [docs/growth/playbook-lancamento-microsaas.md](docs/growth/playbook-lancamento-microsaas.md). A skill de descoberta instalada no projeto fica em `.agents/skills/find-skills/SKILL.md`.
 
 As skills locais de trabalho ficam em `.agents/skills/`:
 
 - `linkhub-test` — QA e quality gates do repositório.
 - `linkhub-business-validation` — validação de utilidade, concorrência e evidência de demanda.
 - `linkhub-pricing` — recomendações de planos pagos com pesquisa de preços em BRL.
+- `linkhub-marketing` — posicionamento honesto e aquisição orgânica baseada em capacidades confirmadas no código.
+- `linkhub-sales` — abordagem consultiva, roteiros e onboarding assistido (inclusive com cadastros controlados).
+- `linkhub-ops` — operação enxuta, checks de saúde/cron, feature flags e triagem de suporte/LGPD.
 - `supabase` — orientação para Supabase Auth, MCP, Storage, RLS, APIs e documentação atual.
 - `supabase-postgres-best-practices` — revisão de SQL, schema, migrations, RLS e performance Postgres.
 
