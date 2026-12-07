@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { getPlatformOrigin } from "@/lib/utils/app-url";
 import "./globals.css";
 
 const inter = Inter({
@@ -8,9 +9,7 @@ const inter = Inter({
   display: "swap",
 });
 
-const baseUrl = process.env.NEXT_PUBLIC_BASE_URL
-  ? `https://${process.env.NEXT_PUBLIC_BASE_URL}`
-  : "https://links.cadencecode.com.br";
+const baseUrl = getPlatformOrigin();
 
 export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
@@ -20,7 +19,7 @@ export const metadata: Metadata = {
   },
   description:
     "Crie uma página pública para reunir links, apresentar seu portfólio ou divulgar sua empresa, com identidade visual personalizável.",
-  keywords: ["links", "link in bio", "portfólio", "codecadence", "linkhub"],
+  keywords: ["links", "link in bio", "portfólio", "cadencecode", "linkhub"],
   authors: [{ name: "Cadence Code", url: "https://cadencecode.com.br" }],
   openGraph: {
     type: "website",

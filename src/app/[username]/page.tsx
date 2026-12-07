@@ -6,6 +6,7 @@ import type { Profile, Social, Theme, Section, Meta } from "@/types/database";
 import ProfilePage from "./ProfilePage";
 import { buildTree } from "@/lib/blocks/tree";
 import { scheduleStatus } from "@/lib/blocks/schedule";
+import { getPlatformOrigin } from "@/lib/utils/app-url";
 
 /**
  * Edge ISR revalidation window (seconds).
@@ -99,8 +100,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!data) return { title: "Perfil não encontrado" };
 
   const { profile, meta, customDomain } = data;
-  const rawAppUrl = process.env.NEXT_PUBLIC_APP_URL || "https://links.cadencecode.com.br";
-  const platformOrigin = rawAppUrl.startsWith("http") ? rawAppUrl : `https://${rawAppUrl}`;
+  const platformOrigin = getPlatformOrigin();
 
   const canonicalUrl = customDomain
     ? `https://${customDomain}`

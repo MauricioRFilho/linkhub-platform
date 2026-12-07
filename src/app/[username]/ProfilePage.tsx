@@ -1,13 +1,14 @@
 "use client";
 
+import { useEffect, useRef, type CSSProperties } from "react";
 import type { Profile, Social, Theme, Section } from "@/types/database";
 import type { WithChildren } from "@/lib/blocks/tree";
+import { trackProfileView } from "@/lib/analytics/track";
 import Avatar from "@/components/profile/Avatar";
 import ProfileHeader from "@/components/profile/ProfileHeader";
 import SocialBar from "@/components/profile/SocialBar";
 import Footer from "@/components/profile/Footer";
 import BlockRenderer from "@/components/blocks/BlockRenderer";
-import type { CSSProperties } from "react";
 
 interface ProfilePageProps {
   profile: Profile;
@@ -27,6 +28,14 @@ export default function ProfilePage({
   theme,
   sections,
 }: ProfilePageProps) {
+  const trackedProfileRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (trackedProfileRef.current === profile.id) return;
+    trackedProfileRef.current = profile.id;
+    trackProfileView(profile.id);
+  }, [profile.id]);
+
   const accentColor = theme.accent_color;
 
   const accentStyle = { "--accent": accentColor } as CSSProperties;

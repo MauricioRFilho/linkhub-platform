@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Mail, Copy, Check, Send, Sparkles } from "lucide-react";
+import { Mail, Copy, Check, Send, Sparkles, ExternalLink } from "lucide-react";
 import { trackBlock } from "@/lib/analytics/track";
-import type { ContactConfig } from "@/lib/blocks/config";
+import { buildContactMailtoUrl, type ContactConfig } from "@/lib/blocks/config";
+import { isSafeProfileLink } from "@/lib/utils/public-url";
 
 interface ContactBlockProps {
   id: string;
@@ -17,8 +18,8 @@ interface ContactBlockProps {
 
 /**
  * Contact & partnerships block.
- * Renders professional email badge with 1-click copy, direct mailto action,
- * and optional quick message compose that pre-fills the email client.
+ * Renders a 1-click copy email badge, RFC-safe mailto action with optional
+ * quick message compose, and/or an external contact link when configured.
  */
 export default function ContactBlock({
   id,
@@ -33,8 +34,12 @@ export default function ContactBlock({
   const [isComposing, setIsComposing] = useState(false);
 
   const email = config.email?.trim() || "";
+  const safeUrl = url && isSafeProfileLink(url, true) ? url : null;
+  if (!email && !safeUrl) return null;
+
   const subject = config.subject?.trim() || "Contato via Perfil LinkHub";
-  const buttonText = config.buttonText?.trim() || "Enviar E-mail";
+  const emailButtonText = config.buttonText?.trim() || "Enviar E-mail";
+  const linkButtonText = config.buttonText?.trim() || "Abrir contato";
   const description = config.description?.trim() || subtitle;
 
   async function handleCopyEmail() {
@@ -49,17 +54,6 @@ export default function ContactBlock({
     }
   }
 
-  function buildMailtoUrl(): string {
-    if (!email) return url || "#";
-    const params = new URLSearchParams();
-    if (subject) params.set("subject", subject);
-    if (message.trim()) {
-      params.set("body", `${message.trim()}\n\n---\nEnviado através do perfil`);
-    }
-    const query = params.toString();
-    return `mailto:${email}${query ? `?${query}` : ""}`;
-  }
-
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -70,7 +64,7 @@ export default function ContactBlock({
       {/* Top Header */}
       <div className="flex items-start gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/15 text-accent">
-          <Mail size={20} />
+          {email ? <Mail size={20} /> : <ExternalLink size={20} />}
         </span>
         <div className="min-w-0 flex-1">
           <h3 className="text-sm font-semibold text-text truncate">{title}</h3>
@@ -109,8 +103,8 @@ export default function ContactBlock({
         </div>
       )}
 
-      {/* Quick message compose accordion */}
-      {isComposing && (
+      {/* Quick message compose accordion (only when email is available) */}
+      {Boolean(email) && isComposing && (
         <div className="mt-3 space-y-2 animate-in fade-in duration-200">
           <textarea
             rows={3}
@@ -123,24 +117,59 @@ export default function ContactBlock({
       )}
 
       {/* Actions */}
-      <div className="mt-3 flex items-center justify-between gap-2 pt-2 border-t border-border/40">
-        <button
-          type="button"
-          onClick={() => setIsComposing((prev) => !prev)}
-          className="text-[11px] text-text-muted hover:text-accent transition-colors flex items-center gap-1 cursor-pointer"
-        >
-          <Sparkles size={12} />
-          {isComposing ? "Ocultar mensagem" : "Escrever mensagem"}
-        </button>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border/40">
+        {Boolean(email) ? (
+          <button
+            type="button"
+            onClick={() => setIsComposing((prev) => !prev)}
+            className="text-[11px] text-text-muted hover:text-accent transition-colors flex items-center gap-1 cursor-pointer"
+          >
+            <Sparkles size={12} />
+            {isComposing ? "Ocultar mensagem" : "Escrever mensagem"}
+          </button>
+        ) : (
+          <span />
+        )}
 
-        <a
-          href={buildMailtoUrl()}
-          onClick={() => trackBlock(id, "click")}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-black transition-all hover:opacity-95 shadow-sm shadow-accent/20 cursor-pointer"
-        >
-          <Send size={13} />
-          {buttonText}
-        </a>
+        <div className="flex items-center gap-2 ml-auto">
+          {email ? (
+            <>
+              {safeUrl && (
+                <a
+                  href={safeUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => trackBlock(id, "click")}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-bg px-3 py-2 text-xs font-medium text-text transition-colors hover:bg-bg-hover cursor-pointer"
+                >
+                  <ExternalLink size={13} />
+                  Abrir link
+                </a>
+              )}
+              <a
+                href={buildContactMailtoUrl(email, subject, message)}
+                onClick={() => trackBlock(id, "click")}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-black transition-all hover:opacity-95 shadow-sm shadow-accent/20 cursor-pointer"
+              >
+                <Send size={13} />
+                {emailButtonText}
+              </a>
+            </>
+          ) : (
+            safeUrl && (
+              <a
+                href={safeUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackBlock(id, "click")}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-semibold text-black transition-all hover:opacity-95 shadow-sm shadow-accent/20 cursor-pointer"
+              >
+                <ExternalLink size={13} />
+                {linkButtonText}
+              </a>
+            )
+          )}
+        </div>
       </div>
 
       <span className="sr-only" aria-live="polite">

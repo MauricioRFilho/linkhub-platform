@@ -185,6 +185,18 @@ export type Database = {
         Update: never;
         Relationships: [];
       };
+      profile_views: {
+        Row: {
+          id: number;
+          profile_id: string;
+          referrer_host: string | null;
+          device: "mobile" | "desktop" | "tablet" | null;
+          created_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: [];
+      };
       meta: {
         Row: {
           id: string;
@@ -277,6 +289,14 @@ export type Database = {
         Args: Record<PropertyKey, never>;
         Returns: number;
       };
+      track_profile_view: {
+        Args: { p_profile: string; p_referrer?: string | null; p_device?: string | null };
+        Returns: undefined;
+      };
+      prune_expired_profile_views: {
+        Args: Record<PropertyKey, never>;
+        Returns: number;
+      };
       resolve_custom_domain: {
         Args: { p_hostname: string };
         Returns: string | null;
@@ -307,5 +327,6 @@ export type CustomDomainStatus = CustomDomain["status"];
 export type SectionType = Section["type"];
 export type PanelLayout = PanelLayoutValue;
 export type ClickStat = Database["public"]["Views"]["section_click_stats"]["Row"];
+export type ProfileView = Database["public"]["Tables"]["profile_views"]["Row"];
 export type ThemeStyle = Theme["style"];
 export type ThemeTemplate = Theme["template"];

@@ -37,6 +37,7 @@ export default function LinksManagerPage() {
     toggleActive,
     reorderSections,
     applyPreset,
+    publishPanelWithChildren,
     duplicateSection,
     saving,
     error: linksError,
@@ -74,6 +75,14 @@ export default function LinksManagerPage() {
     const success = await applyPreset(preset, rawSections.length);
     if (success) {
       setIsPresetModalOpen(false);
+      await refetch();
+    }
+  }
+
+  async function handlePublishPanel(panelId: string, childIds: string[]) {
+    setActionError(null);
+    const success = await publishPanelWithChildren(panelId, childIds);
+    if (success) {
       await refetch();
     }
   }
@@ -193,23 +202,27 @@ export default function LinksManagerPage() {
   async function moveItem(items: Section[], index: number, direction: -1 | 1) {
     const destination = index + direction;
     if (destination < 0 || destination >= items.length) return;
-    const reordered = [...items];
-    [reordered[index], reordered[destination]] = [reordered[destination], reordered[index]];
 
-    // Create a complete list of reordered IDs respecting the global sort_order
+    // Create a complete globally reordered list, then persist only changed sort_order values.
     const updatedOrder = [...rawSections];
     const itemA = items[index];
     const itemB = items[destination];
     const globalIdxA = updatedOrder.findIndex((s) => s.id === itemA.id);
     const globalIdxB = updatedOrder.findIndex((s) => s.id === itemB.id);
 
-    if (globalIdxA !== -1 && globalIdxB !== -1) {
-      [updatedOrder[globalIdxA], updatedOrder[globalIdxB]] = [
-        updatedOrder[globalIdxB],
-        updatedOrder[globalIdxA],
-      ];
-      if (await reorderSections(updatedOrder.map((s) => s.id))) await refetch();
-    }
+    if (globalIdxA === -1 || globalIdxB === -1) return;
+
+    [updatedOrder[globalIdxA], updatedOrder[globalIdxB]] = [
+      updatedOrder[globalIdxB],
+      updatedOrder[globalIdxA],
+    ];
+
+    const changedUpdates = updatedOrder
+      .map((item, idx) => ({ item, idx }))
+      .filter(({ item, idx }) => item.sort_order !== idx)
+      .map(({ item, idx }) => ({ id: item.id, sort_order: idx }));
+
+    if (await reorderSections(changedUpdates)) await refetch();
   }
 
   function renderStatusBadge(section: Section) {
@@ -547,6 +560,23 @@ export default function LinksManagerPage() {
                       </button>
                     </div>
                   </div>
+
+                  {/* Draft preset banner */}
+                  {!panel.active && panel.children.some((c) => !c.active) && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs">
+                      <span>
+                        Painel em rascunho — oculto no perfil público até você revisar e publicar.
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handlePublishPanel(panel.id, panel.children.map((c) => c.id))}
+                        disabled={saving}
+                        className="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-semibold transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
+                      >
+                        Publicar painel e blocos
+                      </button>
+                    </div>
+                  )}
 
                   {/* Children blocks inside panel */}
                   <div className="space-y-2 pt-1">

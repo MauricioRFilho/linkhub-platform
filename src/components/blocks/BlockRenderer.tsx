@@ -54,7 +54,14 @@ export default function BlockRenderer({ block, index, accentColor }: BlockRender
     }
     case "video": {
       const config = readConfig("video", block.config);
-      return config ? <VideoBlock id={block.id} title={block.title} config={config} /> : null;
+      return config ? (
+        <VideoBlock
+          id={block.id}
+          title={block.title}
+          config={config}
+          thumbnail={block.thumbnail_url}
+        />
+      ) : null;
     }
     case "text": {
       const config = readConfig("text", block.config);
@@ -62,7 +69,9 @@ export default function BlockRenderer({ block, index, accentColor }: BlockRender
     }
     case "contact": {
       const config = readConfig("contact", block.config) ?? {};
-      return <ContactBlock id={block.id} title={block.title} subtitle={block.subtitle} url={block.url} config={config} index={index} />;
+      const safeUrl = block.url && isSafeProfileLink(block.url, true) ? block.url : null;
+      if (!config.email && !safeUrl) return null;
+      return <ContactBlock id={block.id} title={block.title} subtitle={block.subtitle} url={safeUrl} config={config} index={index} />;
     }
     case "panel": {
       const children = "children" in block ? block.children : [];

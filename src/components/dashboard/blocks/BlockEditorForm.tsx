@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 import type { Section, SectionTypeValue, PanelLayoutValue } from "@/types/database";
 import {
   COMMUNITY_PLATFORMS,
@@ -8,6 +9,7 @@ import {
   validateConfig,
   readConfig,
   validateBlockUrl,
+  validateScheduleWindow,
   type CommunityPlatform,
   type ProductConfig,
   type CouponConfig,
@@ -17,6 +19,7 @@ import {
   type ContactConfig,
 } from "@/lib/blocks/config";
 import { endOfWeek, toLocalInput, fromLocalInput } from "@/lib/blocks/schedule";
+import { areCustomDomainsEnabled } from "@/lib/domains/feature-flag";
 import { safeImageSource } from "@/lib/utils/public-url";
 import {
   Link2,
@@ -32,7 +35,18 @@ import {
   Check,
   Loader2,
   Mail,
+  Upload,
+  X,
+  Image as ImageIcon,
 } from "lucide-react";
+
+const BLOCK_MEDIA_TYPES: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+  "image/gif": "gif",
+};
+const MAX_BLOCK_MEDIA_SIZE = 2 * 1024 * 1024;
 
 export interface FormValues {
   type: SectionTypeValue;
@@ -95,6 +109,7 @@ export default function BlockEditorForm({
   saving,
 }: BlockEditorFormProps) {
   const isEditing = !!initialSection;
+  const customDomainsEnabled = areCustomDomainsEnabled();
   const initialType: SectionTypeValue = initialSection?.type ?? (parentId ? "link" : "link");
 
   const [type, setType] = useState<SectionTypeValue>(initialType);
@@ -146,11 +161,67 @@ export default function BlockEditorForm({
   const panConf = readConfig("panel", initialSection?.config);
   const [panelShowCountdown, setPanelShowCountdown] = useState(panConf?.showCountdown ?? true);
 
+  const supabase = createClient();
   const [formError, setFormError] = useState<string | null>(null);
+  const [uploadingThumb, setUploadingThumb] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  const supportsThumbnail = type === "link" || type === "product" || type === "video";
+  const validThumbnailPreview = safeImageSource(thumbnailUrl);
 
   function applyEndOfWeek() {
     const end = endOfWeek(new Date());
     setEndsAt(toLocalInput(end.toISOString()));
+  }
+
+  /**
+   * Uploads a block thumbnail or video cover image directly to the `block-media`
+   * Supabase Storage bucket under the authenticated creator's folder.
+   *
+   * Why: serving cover images from LinkHub storage avoids external requests to
+   * third-party video hosts before the visitor chooses to load the player.
+   */
+  async function handleThumbnailUpload(file: File | undefined) {
+    if (!file) return;
+    setUploadError(null);
+
+    const ext = BLOCK_MEDIA_TYPES[file.type];
+    if (!ext) {
+      setUploadError("Formato inválido. Use uma imagem JPEG, PNG, WebP ou GIF.");
+      return;
+    }
+    if (file.size > MAX_BLOCK_MEDIA_SIZE) {
+      setUploadError("A imagem deve ter no máximo 2 MB.");
+      return;
+    }
+
+    setUploadingThumb(true);
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData.user) {
+        throw new Error("Sua sessão expirou. Entre novamente para enviar imagens.");
+      }
+
+      const path = `${authData.user.id}/${crypto.randomUUID()}.${ext}`;
+      const { error: uploadErr } = await supabase.storage
+        .from("block-media")
+        .upload(path, file, { contentType: file.type, upsert: false });
+
+      if (uploadErr) throw uploadErr;
+
+      const { data: { publicUrl } } = supabase.storage
+        .from("block-media")
+        .getPublicUrl(path);
+
+      setThumbnailUrl(publicUrl);
+    } catch (err) {
+      const detail = err instanceof Error && err.message ? ` (${err.message})` : "";
+      setUploadError(
+        `Não foi possível enviar a imagem${detail}. Você ainda pode colar uma URL manualmente.`
+      );
+    } finally {
+      setUploadingThumb(false);
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -161,12 +232,17 @@ export default function BlockEditorForm({
       if (!title.trim()) throw new Error("Informe o título do bloco.");
 
       // URL validation
-      if (type !== "video" && type !== "panel" && type !== "text" && type !== "header" && type !== "contact") {
+      if (type === "contact") {
+        if (!contactEmail.trim() && !url.trim()) {
+          throw new Error("Informe um e-mail de contato ou um link alternativo.");
+        }
+        validateBlockUrl("contact", url);
+      } else if (type !== "video" && type !== "panel" && type !== "text" && type !== "header") {
         validateBlockUrl(type, url);
       }
 
       // Thumbnail safety check
-      if (thumbnailUrl.trim() && !safeImageSource(thumbnailUrl.trim())) {
+      if (supportsThumbnail && thumbnailUrl.trim() && !safeImageSource(thumbnailUrl.trim())) {
         throw new Error("Use uma imagem com URL http(s) válida.");
       }
 
@@ -192,18 +268,22 @@ export default function BlockEditorForm({
         });
       }
 
+      const startsAtIso = fromLocalInput(startsAt);
+      const endsAtIso = fromLocalInput(endsAt);
+      validateScheduleWindow(startsAtIso, endsAtIso);
+
       const values: FormValues = {
         type,
         title: title.trim(),
         subtitle: subtitle.trim(),
         url: url.trim(),
         emoji: emoji.trim(),
-        thumbnailUrl: thumbnailUrl.trim(),
+        thumbnailUrl: supportsThumbnail ? thumbnailUrl.trim() : "",
         store: store.trim(),
         layout,
-        parentId: type === "panel" ? null : selectedParentId,
-        startsAt: fromLocalInput(startsAt) ?? "",
-        endsAt: fromLocalInput(endsAt) ?? "",
+        parentId: type === "panel" || type === "header" ? null : selectedParentId,
+        startsAt: startsAtIso ?? "",
+        endsAt: endsAtIso ?? "",
         productPrice: productPrice.trim(),
         productOldPrice: productOldPrice.trim(),
         productBadge: productBadge.trim(),
@@ -262,7 +342,7 @@ export default function BlockEditorForm({
             Tipo de Conteúdo
           </label>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {TYPE_OPTIONS.filter((opt) => !(selectedParentId && opt.type === "panel")).map((opt) => {
+            {TYPE_OPTIONS.filter((opt) => !(selectedParentId && (opt.type === "panel" || opt.type === "header"))).map((opt) => {
               const Icon = opt.icon;
               const isSelected = type === opt.type;
               return (
@@ -362,33 +442,19 @@ export default function BlockEditorForm({
           </label>
         )}
 
-        {/* Visual decorators for link / product */}
+        {/* Emoji decorator for link / product */}
         {(type === "link" || type === "product") && (
-          <>
-            <div className="grid grid-cols-[80px_1fr] gap-2">
-              <label className="block text-xs text-zinc-400">
-                Emoji
-                <input
-                  type="text"
-                  maxLength={4}
-                  value={emoji}
-                  onChange={(e) => setEmoji(e.target.value)}
-                  placeholder="🚀"
-                  className="mt-1 w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-sm text-center focus:outline-none focus:border-emerald-500"
-                />
-              </label>
-              <label className="block text-xs text-zinc-400">
-                Imagem / Thumbnail (URL opcional)
-                <input
-                  type="url"
-                  value={thumbnailUrl}
-                  onChange={(e) => setThumbnailUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="mt-1 w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-sm focus:outline-none focus:border-emerald-500"
-                />
-              </label>
-            </div>
-          </>
+          <label className="block text-xs text-zinc-400">
+            Emoji (opcional)
+            <input
+              type="text"
+              maxLength={4}
+              value={emoji}
+              onChange={(e) => setEmoji(e.target.value)}
+              placeholder="🚀"
+              className="mt-1 w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-white text-sm text-center focus:outline-none focus:border-emerald-500"
+            />
+          </label>
         )}
 
         {/* Product specifics */}
@@ -543,6 +609,92 @@ export default function BlockEditorForm({
           </div>
         )}
 
+        {/* Image / Thumbnail / Video Cover upload + URL */}
+        {supportsThumbnail && (
+          <div className="sm:col-span-2 p-3.5 rounded-xl bg-zinc-950/70 border border-zinc-800 space-y-2.5">
+            <label htmlFor="block-thumbnail-url" className="flex items-center gap-1.5 text-xs text-zinc-300 font-medium">
+              <ImageIcon className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+              <span>
+                {type === "video"
+                  ? "Capa do vídeo (opcional — servida pelo LinkHub sem rastreamento do YouTube/TikTok)"
+                  : "Imagem / Miniatura (URL opcional ou envio direto até 2 MB)"}
+              </span>
+            </label>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              {validThumbnailPreview && (
+                <div className="relative w-10 h-10 rounded-xl overflow-hidden border border-zinc-700 bg-zinc-900 shrink-0">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- Dashboard thumbnail preview supports arbitrary safe external URLs */}
+                  <img
+                    src={validThumbnailPreview}
+                    alt="Prévia da miniatura"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+              )}
+
+              <input
+                id="block-thumbnail-url"
+                type="url"
+                value={thumbnailUrl}
+                onChange={(e) => {
+                  setThumbnailUrl(e.target.value);
+                  setUploadError(null);
+                }}
+                placeholder="https://..."
+                className="flex-1 min-w-[180px] px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-white text-sm focus:outline-none focus:border-emerald-500"
+              />
+
+              <label
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-zinc-700 bg-zinc-900 text-xs font-medium text-zinc-200 transition-colors shrink-0 ${
+                  uploadingThumb
+                    ? "opacity-60 cursor-wait"
+                    : "hover:border-emerald-500 hover:text-white cursor-pointer"
+                }`}
+              >
+                {uploadingThumb ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-400" />
+                ) : (
+                  <Upload className="w-3.5 h-3.5 text-emerald-400" />
+                )}
+                <span>{uploadingThumb ? "Enviando..." : "Enviar imagem"}</span>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/gif"
+                  disabled={uploadingThumb}
+                  className="sr-only"
+                  onChange={(e) => {
+                    const selected = e.target.files?.[0];
+                    e.target.value = "";
+                    void handleThumbnailUpload(selected);
+                  }}
+                />
+              </label>
+
+              {validThumbnailPreview && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setThumbnailUrl("");
+                    setUploadError(null);
+                  }}
+                  aria-label="Remover imagem"
+                  className="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border border-zinc-800 bg-zinc-900 text-xs font-medium text-zinc-400 hover:text-red-400 hover:border-red-500/40 transition-colors cursor-pointer shrink-0"
+                >
+                  <X className="w-3.5 h-3.5" />
+                  Remover
+                </button>
+              )}
+            </div>
+
+            {uploadError && (
+              <p role="alert" className="text-xs text-red-400">
+                {uploadError}
+              </p>
+            )}
+          </div>
+        )}
+
         {/* Text specifics */}
         {type === "text" && (
           <div className="sm:col-span-2">
@@ -566,7 +718,7 @@ export default function BlockEditorForm({
           <div className="sm:col-span-2 space-y-3">
             <div className="grid sm:grid-cols-2 gap-3">
               <label className="block text-xs text-zinc-400">
-                E-mail de Contato / Parcerias *
+                E-mail de Contato / Parcerias
                 <input
                   type="email"
                   value={contactEmail}
@@ -601,7 +753,7 @@ export default function BlockEditorForm({
                 />
               </label>
               <label className="block text-xs text-zinc-400">
-                Link Alternativo (Opcional)
+                Link Alternativo (obrigatório se sem e-mail)
                 <input
                   type="url"
                   value={url}
@@ -625,13 +777,21 @@ export default function BlockEditorForm({
             </label>
 
             <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-xs text-emerald-300">
-              💡 <strong>Autoridade com Domínio Próprio:</strong> Se você configurou um domínio próprio (ex: <code>seunome.com.br</code>), você pode criar um e-mail profissional gratuito como <code>contato@seunome.com.br</code> usando o Cloudflare Email Routing. Veja as instruções completas na aba <strong>Domínio Próprio</strong>.
+              {customDomainsEnabled ? (
+                <>
+                  💡 <strong>Autoridade com Domínio Próprio:</strong> Se você configurou um domínio próprio (ex: <code>seunome.com.br</code>), você pode criar um e-mail profissional gratuito como <code>contato@seunome.com.br</code> usando o Cloudflare Email Routing. Veja as instruções completas na aba <strong>Domínio Próprio</strong>.
+                </>
+              ) : (
+                <>
+                  💡 <strong>Contato e parcerias:</strong> Informe um e-mail comercial/parcerias dedicado ou adicione um link alternativo direto (como Calendly ou WhatsApp) para facilitar o contato.
+                </>
+              )}
             </div>
           </div>
         )}
 
         {/* Panel Assignment (if creating a child block or moving) */}
-        {type !== "panel" && availablePanels.length > 0 && (
+        {type !== "panel" && type !== "header" && availablePanels.length > 0 && (
           <label className="block text-xs text-zinc-400">
             Painel Agrupador
             <select
@@ -706,7 +866,7 @@ export default function BlockEditorForm({
         </button>
         <button
           type="submit"
-          disabled={saving || !title.trim()}
+          disabled={saving || uploadingThumb || !title.trim()}
           className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-lg shadow-emerald-900/30 disabled:opacity-50 transition-all"
         >
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}

@@ -1,24 +1,103 @@
 import Link from "next/link";
-import { ArrowRight, Sparkles, Zap, Palette, Globe } from "lucide-react";
+import {
+  ArrowRight,
+  Sparkles,
+  Link2,
+  Tag,
+  TicketPercent,
+  Layout,
+  Users,
+  BarChart3,
+  ExternalLink,
+} from "lucide-react";
+import { areSignupsOpen } from "@/lib/account/signups";
 
+const FEATURES = [
+  {
+    icon: Link2,
+    iconBg: "bg-emerald-500/10 text-emerald-400",
+    title: "Links e Portfólio",
+    description:
+      "Organize seus links principais, textos formatados, vídeos e cabeçalhos divisores em blocos na ordem que preferir.",
+  },
+  {
+    icon: Tag,
+    iconBg: "bg-sky-500/10 text-sky-400",
+    title: "Produtos & Afiliados",
+    description:
+      "Mostre recomendações com preço De/Por, selo de oferta, loja de origem e miniatura para aumentar a conversão.",
+  },
+  {
+    icon: TicketPercent,
+    iconBg: "bg-amber-500/10 text-amber-400",
+    title: "Cupons em 1 clique",
+    description:
+      "Compartilhe códigos promocionais copiáveis com 1 clique, data de validade e contagem de cópias por cupom.",
+  },
+  {
+    icon: Layout,
+    iconBg: "bg-purple-500/10 text-purple-400",
+    title: "Painéis & Agendamento automático",
+    description:
+      "Agrupe ofertas em Spotlight, Grade, Carrossel ou Lista com início, expiração programada e contagem regressiva.",
+  },
+  {
+    icon: Users,
+    iconBg: "bg-teal-500/10 text-teal-400",
+    title: "Comunidades & Bloco de Contato",
+    description:
+      "Direcione para WhatsApp, Discord ou Telegram e receba propostas comerciais via e-mail rápido ou link alternativo.",
+  },
+  {
+    icon: BarChart3,
+    iconBg: "bg-rose-500/10 text-rose-400",
+    title: "Analytics & 5 Temas visuais",
+    description:
+      "Acompanhe cliques e cópias por bloco e personalize entre cinco temas em modo claro ou escuro com sua cor de destaque.",
+  },
+] as const;
+
+/**
+ * Public platform landing page.
+ *
+ * Why: adapts hero badge and primary acquisition CTAs to `areSignupsOpen()`
+ * while presenting only capabilities actually implemented in the codebase.
+ */
 export default function LandingPage() {
+  const signupsOpen = areSignupsOpen();
+
   return (
     <main className="min-h-screen bg-zinc-950 flex flex-col selection:bg-emerald-500/20 selection:text-emerald-300">
       {/* Navbar */}
       <nav className="flex items-center justify-between px-6 py-4 border-b border-zinc-800/50 backdrop-blur-md sticky top-0 z-50 bg-zinc-950/80">
-        <h1 className="text-xl font-bold text-white tracking-tight">
+        <Link href="/" className="text-xl font-bold text-white tracking-tight">
           Link<span className="text-emerald-400">Hub</span>
-        </h1>
+        </Link>
         <div className="flex items-center gap-4">
+          <a
+            href="#recursos"
+            className="hidden sm:inline text-sm text-zinc-400 hover:text-white transition-colors"
+          >
+            Recursos
+          </a>
           <Link
             href="/login"
             className="text-sm text-zinc-400 hover:text-white transition-colors"
           >
             Entrar
           </Link>
-          <span className="text-sm px-4 py-2 rounded-xl border border-zinc-800 text-zinc-500">
-            Acesso inicial restrito
-          </span>
+          {signupsOpen ? (
+            <Link
+              href="/login"
+              className="text-sm font-medium px-4 py-2 rounded-xl bg-emerald-600 text-white hover:bg-emerald-500 transition-colors"
+            >
+              Criar página grátis
+            </Link>
+          ) : (
+            <span className="text-xs sm:text-sm px-3 sm:px-4 py-2 rounded-xl border border-zinc-800 text-zinc-400">
+              Acesso inicial restrito
+            </span>
+          )}
         </div>
       </nav>
 
@@ -26,20 +105,22 @@ export default function LandingPage() {
       <section className="flex-1 flex flex-col items-center justify-center px-4 py-20 text-center relative overflow-hidden">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-emerald-950/20 via-zinc-950/0 to-transparent -z-10 pointer-events-none" />
 
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium mb-6">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-medium mb-6">
           <Sparkles className="w-3.5 h-3.5" />
-          Perfis públicos gratuitos · novos cadastros fechados
+          {signupsOpen
+            ? "Grátis para criadores, afiliados e profissionais"
+            : "Beta privado · acesso inicial restrito"}
         </div>
 
         <h2 className="text-4xl md:text-6xl font-extrabold text-white tracking-tight max-w-3xl leading-tight">
-          Links, portfólio e apresentação em um{" "}
+          Links, ofertas e portfólio em um{" "}
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 via-teal-300 to-cyan-400">
             único lugar
           </span>
         </h2>
 
-        <p className="mt-5 text-lg text-zinc-400 max-w-xl leading-relaxed">
-          Reúna seus canais, mostre seu trabalho ou apresente sua empresa. Personalize cores, conteúdo e ordem sem programar.
+        <p className="mt-5 text-lg text-zinc-400 max-w-2xl leading-relaxed">
+          Reúna seus links, produtos de afiliados, cupons copiáveis, comunidades e contato em uma página dinâmica. Agende ofertas da semana e acompanhe cliques sem programar.
         </p>
 
         <div className="mt-8 flex flex-col sm:flex-row items-center gap-3">
@@ -47,42 +128,42 @@ export default function LandingPage() {
             href="/login"
             className="flex items-center gap-2 px-8 py-3.5 rounded-xl bg-emerald-600 text-white font-medium text-sm hover:bg-emerald-500 transition-all shadow-lg shadow-emerald-500/15"
           >
-            Entrar com conta existente
+            {signupsOpen ? "Criar minha página grátis" : "Entrar na minha conta"}
             <ArrowRight className="w-4 h-4" />
           </Link>
           <Link
-            href="#recursos"
-            className="px-6 py-3.5 rounded-xl border border-zinc-800 text-zinc-300 font-medium text-sm hover:bg-zinc-900 transition-colors"
+            href="/@mauriciootk"
+            className="flex items-center gap-2 px-6 py-3.5 rounded-xl border border-zinc-800 text-zinc-300 font-medium text-sm hover:bg-zinc-900 transition-colors"
           >
-            Conhecer recursos
+            Ver página de exemplo
+            <ExternalLink className="w-4 h-4 text-zinc-400" />
           </Link>
         </div>
 
+        <a
+          href="#recursos"
+          className="mt-5 text-xs font-medium text-zinc-400 hover:text-emerald-400 transition-colors"
+        >
+          Explorar os 6 recursos da plataforma ↓
+        </a>
+
         {/* Feature Grid */}
-        <div id="recursos" className="mt-20 grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-4xl text-left scroll-mt-24">
-          <div className="p-6 rounded-2xl bg-zinc-900/40 border border-zinc-800/60 backdrop-blur-sm">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-4">
-              <Zap className="w-5 h-5" />
+        <div
+          id="recursos"
+          className="mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 max-w-5xl w-full text-left scroll-mt-24"
+        >
+          {FEATURES.map(({ icon: Icon, iconBg, title, description }) => (
+            <div
+              key={title}
+              className="p-6 rounded-2xl bg-zinc-900/40 border border-zinc-800/60 backdrop-blur-sm"
+            >
+              <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-4 ${iconBg}`}>
+                <Icon className="w-5 h-5" />
+              </div>
+              <h3 className="font-semibold text-white mb-1.5">{title}</h3>
+              <p className="text-sm text-zinc-400 leading-relaxed">{description}</p>
             </div>
-            <h3 className="font-semibold text-white mb-1">Para links e portfólios</h3>
-            <p className="text-sm text-zinc-400">Apresente canais, projetos, produtos e serviços em uma única página pública.</p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-zinc-900/40 border border-zinc-800/60 backdrop-blur-sm">
-            <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-400 flex items-center justify-center mb-4">
-              <Palette className="w-5 h-5" />
-            </div>
-            <h3 className="font-semibold text-white mb-1">Cinco estilos visuais</h3>
-            <p className="text-sm text-zinc-400">Combine templates, cores de destaque e modos claro ou escuro.</p>
-          </div>
-
-          <div className="p-6 rounded-2xl bg-zinc-900/40 border border-zinc-800/60 backdrop-blur-sm">
-            <div className="w-10 h-10 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center mb-4">
-              <Globe className="w-5 h-5" />
-            </div>
-            <h3 className="font-semibold text-white mb-1">Organize do seu jeito</h3>
-            <p className="text-sm text-zinc-400">Ordene itens, crie divisões, destaque produtos e oculte links quando precisar.</p>
-          </div>
+          ))}
         </div>
       </section>
 

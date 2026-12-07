@@ -109,7 +109,7 @@ export function validateConfig<T extends keyof BlockConfigMap>(type: T, input: u
     }
     case "contact": {
       const email = optionalText(raw, "email", 100);
-      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (email && !/^[^\s@?&#]+@[^\s@?&#]+\.[^\s@?&#]+$/.test(email)) {
         throw new Error("Informe um endereço de e-mail válido.");
       }
       return {
@@ -150,4 +150,45 @@ export function validateBlockUrl(type: string, raw: string): string | null {
     throw new Error("Informe uma URL válida, incluindo https://.");
   }
   return value;
+}
+
+/**
+ * Builds a RFC-compliant `mailto:` link for contact blocks.
+ *
+ * Why: `URLSearchParams` encodes spaces as `+`, which Apple Mail / iOS Mail
+ * display literally in subject and body fields. Using `encodeURIComponent`
+ * guarantees `%20` across desktop and mobile mail clients.
+ */
+export function buildContactMailtoUrl(email: string, subject?: string, message?: string): string {
+  const cleanEmail = email.trim().split(/[?#&]/)[0] ?? "";
+  const params: string[] = [];
+
+  const cleanSubject = subject?.trim();
+  if (cleanSubject) {
+    params.push(`subject=${encodeURIComponent(cleanSubject)}`);
+  }
+
+  const cleanMessage = message?.trim();
+  if (cleanMessage) {
+    const body = `${cleanMessage}\n\n---\nEnviado através do perfil`;
+    params.push(`body=${encodeURIComponent(body)}`);
+  }
+
+  return params.length > 0 ? `mailto:${cleanEmail}?${params.join("&")}` : `mailto:${cleanEmail}`;
+}
+
+/**
+ * Validates that a block's expiration timestamp is strictly after its start.
+ *
+ * Why: mirrors the database `sections_schedule_window` CHECK constraint so
+ * creators receive an immediate friendly error instead of a raw SQL failure.
+ * @see supabase/migrations/20261007120000_dynamic_blocks.sql
+ */
+export function validateScheduleWindow(startsAt: string | null, endsAt: string | null): void {
+  if (!startsAt || !endsAt) return;
+  const startMs = new Date(startsAt).getTime();
+  const endMs = new Date(endsAt).getTime();
+  if (!Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs <= startMs) {
+    throw new Error("A data de término deve ser posterior à data de início.");
+  }
 }

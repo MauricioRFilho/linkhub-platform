@@ -37,9 +37,11 @@ try {
     "supabase/migrations/20261124140000_require_adult_declaration.sql",
     "supabase/migrations/20261127100000_add_contact_block.sql",
     "supabase/migrations/20261203110000_public_profile_rpc.sql",
+    "supabase/migrations/20261204200000_profile_views_and_media.sql",
     "supabase/tests/initial_schema.sql",
     "supabase/tests/dynamic_blocks.sql",
     "supabase/tests/custom_domains.sql",
+    "supabase/tests/profile_views_and_media.sql",
   ]) {
     try {
       docker(["exec", "-i", name, "psql", "-U", "postgres", "-v", "ON_ERROR_STOP=1"], readFileSync(path, "utf8"));

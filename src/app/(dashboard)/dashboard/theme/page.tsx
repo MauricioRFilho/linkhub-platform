@@ -4,8 +4,22 @@ import { useState } from "react";
 import { useProfile } from "@/lib/hooks/useProfile";
 import { createClient } from "@/lib/supabase/client";
 import { Loader2, Check, Sparkles, Sun, Moon } from "lucide-react";
-import type { ThemeTemplate, ThemeStyle } from "@/types/database";
+import type { ThemeTemplate, ThemeStyle, SectionTypeValue } from "@/types/database";
 import { triggerProfileRevalidation } from "@/lib/cache/revalidate-profile";
+import { safeImageSource } from "@/lib/utils/public-url";
+import { scheduleStatus } from "@/lib/blocks/schedule";
+
+const BLOCK_PREVIEW_META: Record<SectionTypeValue, { emoji: string; label: string }> = {
+  link: { emoji: "🔗", label: "Link" },
+  product: { emoji: "🛍️", label: "Produto" },
+  coupon: { emoji: "🎟️", label: "Cupom" },
+  community: { emoji: "👥", label: "Comunidade" },
+  video: { emoji: "🎬", label: "Vídeo" },
+  text: { emoji: "📝", label: "Texto" },
+  contact: { emoji: "✉️", label: "Contato" },
+  header: { emoji: "📌", label: "Seção" },
+  panel: { emoji: "📁", label: "Painel" },
+};
 
 const PALETTE = [
   { name: "Emerald", hex: "#10b981" },
@@ -49,6 +63,10 @@ export default function ThemeCustomizerPage() {
   const selectedAccent = accentColor ?? data.theme.accent_color;
   const selectedTemplate = template ?? data.theme.template;
   const selectedStyle = style ?? data.theme.style;
+  const avatarSrc = safeImageSource(data.profile.avatar_url);
+  const liveBlocks = data.sections
+    .filter((section) => scheduleStatus(section) === "live" && section.type !== "panel")
+    .slice(0, 3);
 
   async function handleSave() {
     setSaving(true);
@@ -210,39 +228,96 @@ export default function ThemeCustomizerPage() {
             className="theme-preview public-profile w-full max-w-[280px] rounded-3xl p-5 border flex flex-col items-center shadow-xl transition-all"
             style={{ "--accent": selectedAccent } as React.CSSProperties}
           >
-            {/* Avatar mock */}
+            {/* Public handle chip */}
+            <div className="mb-3 px-2.5 py-0.5 rounded-full text-[10px] font-mono border border-[var(--border)] bg-[var(--bg-card)] text-[var(--text-muted)]">
+              /@{data.profile.username}
+            </div>
+
+            {/* Avatar */}
             <div
-              className="public-profile-avatar w-16 h-16 rounded-full flex items-center justify-center font-bold text-lg mb-3 shadow-md"
+              className="public-profile-avatar w-16 h-16 rounded-full overflow-hidden flex items-center justify-center font-bold text-lg mb-3 shadow-md"
               style={{ backgroundColor: `${selectedAccent}20`, color: selectedAccent, border: `2px solid ${selectedAccent}` }}
             >
-              {data.profile.display_name.charAt(0)}
+              {avatarSrc ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- Dashboard preview allows arbitrary creator avatar URLs without Next Image remotePattern errors */}
+                  <img
+                    src={avatarSrc}
+                    alt={data.profile.display_name}
+                    className="w-full h-full object-cover"
+                  />
+                </>
+              ) : (
+                data.profile.display_name.trim().charAt(0).toUpperCase() || "?"
+              )}
             </div>
 
-            <p className="public-profile-title font-semibold text-sm">{data.profile.display_name}</p>
-            <p className="text-[11px] text-zinc-400 text-center mt-1 max-w-[200px] line-clamp-2">
+            <p className="public-profile-title font-semibold text-sm text-center">{data.profile.display_name}</p>
+            <p className="text-[11px] text-[var(--text-muted)] text-center mt-1 max-w-[200px] line-clamp-2">
               {data.profile.bio || "Seu link na bio em minutos"}
             </p>
+            {data.socials.length > 0 && (
+              <p className="text-[10px] text-[var(--text-muted)] mt-1.5">
+                {data.socials.length} rede(s) conectada(s)
+              </p>
+            )}
 
-            {/* Mock Link Button */}
+            {/* Published blocks preview (up to 3) or friendly fallback */}
             <div className="w-full mt-5 space-y-2">
-              <div
-                className="public-profile-link-card w-full py-2.5 px-3 rounded-xl text-center text-xs font-medium transition-all shadow-sm"
-                style={{
-                  backgroundColor: `${selectedAccent}15`,
-                  border: `1px solid ${selectedAccent}40`,
-                  color: selectedAccent,
-                }}
-              >
-                Meu Portfólio
-              </div>
-              <div
-                className="theme-preview-secondary-link public-profile-link-card w-full py-2.5 px-3 rounded-xl text-center text-xs font-medium"
-              >
-                Canal no YouTube
-              </div>
+              {liveBlocks.length > 0 ? (
+                liveBlocks.map((block, idx) => {
+                  const meta = BLOCK_PREVIEW_META[block.type];
+                  const icon = block.emoji || meta.emoji;
+
+                  return (
+                    <div
+                      key={block.id}
+                      className={`public-profile-link-card w-full py-2.5 px-3 rounded-xl text-xs font-medium transition-all flex items-center justify-between gap-2 ${
+                        idx === 0 ? "shadow-sm" : "theme-preview-secondary-link"
+                      }`}
+                      style={
+                        idx === 0
+                          ? {
+                              backgroundColor: `${selectedAccent}15`,
+                              border: `1px solid ${selectedAccent}40`,
+                              color: selectedAccent,
+                            }
+                          : undefined
+                      }
+                    >
+                      <span className="flex items-center gap-1.5 min-w-0">
+                        <span className="shrink-0">{icon}</span>
+                        <span className="truncate">{block.title}</span>
+                      </span>
+                      <span className="text-[10px] opacity-70 shrink-0">{meta.label}</span>
+                    </div>
+                  );
+                })
+              ) : (
+                <>
+                  <div
+                    className="public-profile-link-card w-full py-2.5 px-3 rounded-xl text-center text-xs font-medium transition-all shadow-sm"
+                    style={{
+                      backgroundColor: `${selectedAccent}15`,
+                      border: `1px solid ${selectedAccent}40`,
+                      color: selectedAccent,
+                    }}
+                  >
+                    Meu Portfólio
+                  </div>
+                  <div
+                    className="theme-preview-secondary-link public-profile-link-card w-full py-2.5 px-3 rounded-xl text-center text-xs font-medium"
+                  >
+                    Canal no YouTube
+                  </div>
+                  <p className="text-[10px] text-[var(--text-muted)] text-center pt-1">
+                    Prévia de exemplo — publique blocos para vê-los aqui.
+                  </p>
+                </>
+              )}
             </div>
 
-            <div className="mt-6 text-[9px] text-zinc-500">
+            <div className="mt-6 text-[9px] text-[var(--text-muted)]">
               Template: <span className="capitalize">{selectedTemplate}</span>
             </div>
           </div>

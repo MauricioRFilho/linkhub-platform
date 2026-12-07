@@ -80,6 +80,8 @@ export default function RegisterForm() {
     if (!displayName.trim() || !usernameAvailable || !adultConfirmed) return;
 
     setSaving(true);
+    setFormError(null);
+    setServerUsernameError(null);
 
     try {
       const { data: { user } } = await supabase.auth.getUser();
@@ -104,7 +106,22 @@ export default function RegisterForm() {
         avatar_url: null,
       });
 
-      if (error) throw error;
+      if (error) {
+        const errorMessage = error.message?.toLowerCase() ?? "";
+        if (
+          error.code === "23505" ||
+          errorMessage.includes("duplicate key") ||
+          errorMessage.includes("profiles_username_key")
+        ) {
+          setServerUsernameError(
+            "Este nome de usuário acabou de ser escolhido por outra pessoa. Escolha outro."
+          );
+          setAvailability({ username: normalizedUsername, available: false });
+          setSaving(false);
+          return;
+        }
+        throw new Error(error.message || "Erro ao criar perfil");
+      }
 
       router.push("/dashboard");
     } catch (err) {
@@ -191,7 +208,7 @@ export default function RegisterForm() {
               )}
 
               {/* Available */}
-              {!checking && usernameAvailable && (
+              {!checking && !usernameError && usernameAvailable && (
                 <p className="mt-1.5 text-xs text-emerald-400">✓ Disponível!</p>
               )}
 

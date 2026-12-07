@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { useProfile } from "@/lib/hooks/useProfile";
 import { createClient } from "@/lib/supabase/client";
 import { Loader2, Check, User, Link as LinkIcon, Sparkles, Upload } from "lucide-react";
@@ -28,6 +29,7 @@ const AVATAR_TYPES: Record<string, string> = {
 const MAX_AVATAR_SIZE = 2 * 1024 * 1024;
 
 export default function ProfileSettingsPage() {
+  const router = useRouter();
   const { data, loading, error: profileError, refetch } = useProfile();
   const supabase = createClient();
 
@@ -80,6 +82,17 @@ export default function ProfileSettingsPage() {
     setAvatarUrlDraft(null);
   }
 
+  function resolveSocialUrl(platform: string, rawVal: string): string {
+    const trimmed = rawVal.trim();
+    if (!isHandlePlatform(platform)) return trimmed;
+    const canonicalUrl = handleToUrl(platform, trimmed);
+    if (!canonicalUrl) {
+      const label = SUPPORTED_SOCIALS.find((social) => social.platform === platform)?.label ?? platform;
+      throw new Error(`Handle inválido para ${label}. Informe apenas o @usuario ou o link oficial.`);
+    }
+    return canonicalUrl;
+  }
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (!displayName.trim()) {
@@ -102,6 +115,12 @@ export default function ProfileSettingsPage() {
     try {
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (authError || !authData.user) throw new Error("Sua sessão expirou. Entre novamente.");
+
+      for (const [platform, rawVal] of Object.entries(socialMap)) {
+        if (rawVal.trim().length > 0) {
+          resolveSocialUrl(platform, rawVal);
+        }
+      }
 
       if (normalizedUsername !== currentUsername) {
         const [{ data: existing, error: lookupError }, { data: reserved, error: reservedError }] = await Promise.all([
@@ -134,19 +153,12 @@ export default function ProfileSettingsPage() {
 
       const rows = Object.entries(socialMap)
         .filter(([, rawVal]) => rawVal.trim().length > 0)
-        .map(([platform, rawVal], index) => {
-          let url = rawVal.trim();
-          if (isHandlePlatform(platform)) {
-            const canonicalUrl = handleToUrl(platform, url);
-            if (canonicalUrl) url = canonicalUrl;
-          }
-          return {
-            profile_id: authData.user.id,
-            platform,
-            url,
-            sort_order: index,
-          };
-        });
+        .map(([platform, rawVal], index) => ({
+          profile_id: authData.user.id,
+          platform,
+          url: resolveSocialUrl(platform, rawVal),
+          sort_order: index,
+        }));
       if (rows.length > 0) {
         const { error: upsertError } = await supabase
           .from("socials")
@@ -198,8 +210,9 @@ export default function ProfileSettingsPage() {
       setLanguageDraft(language);
       setAvatarFile(null);
       setSuccess(true);
-      triggerProfileRevalidation();
+      triggerProfileRevalidation(currentUsername !== normalizedUsername ? currentUsername : undefined);
       await refetch();
+      router.refresh();
       setTimeout(() => setSuccess(false), 3000);
     } catch (err) {
       if (uploadedPath && !profileSaved) await supabase.storage.from("avatars").remove([uploadedPath]);

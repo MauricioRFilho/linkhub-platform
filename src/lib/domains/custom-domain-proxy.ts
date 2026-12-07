@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createPublicClient } from "@/lib/supabase/public";
+import { getPlatformOrigin } from "@/lib/utils/app-url";
 
 interface CacheEntry {
   username: string | null;
@@ -44,19 +45,21 @@ export async function resolveDomainToUsername(hostname: string): Promise<string 
  *
  * Rules:
  * 1. Root ("/") rewrites to internal "/{username}".
- * 2. Analytics ("/api/click") and public assets pass through.
+ * 2. Analytics ("/api/click", "/api/view") and public assets pass through.
  * 3. Auth/Dashboard routes redirect permanently to the main platform.
  * 4. Any other path on a custom domain returns 404 to isolate tenant scope.
  */
 export async function handleCustomDomain(request: NextRequest, host: string): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
-  const platformAppUrl = process.env.NEXT_PUBLIC_APP_URL || "https://links.cadencecode.com.br";
+  const platformAppUrl = getPlatformOrigin();
 
   // Redirect dashboard and auth routes to the canonical platform domain
   if (
     pathname === "/dashboard" ||
     pathname.startsWith("/dashboard/") ||
     pathname === "/login" ||
+    pathname === "/register" ||
+    pathname === "/callback" ||
     pathname.startsWith("/auth/")
   ) {
     const targetUrl = new URL(pathname, platformAppUrl);
@@ -67,6 +70,7 @@ export async function handleCustomDomain(request: NextRequest, host: string): Pr
   // Pass through allowed APIs and static assets
   if (
     pathname.startsWith("/api/click") ||
+    pathname.startsWith("/api/view") ||
     pathname.startsWith("/icon") ||
     pathname.startsWith("/favicon")
   ) {

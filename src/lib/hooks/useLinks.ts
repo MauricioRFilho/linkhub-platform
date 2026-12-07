@@ -15,9 +15,10 @@ interface UseLinksReturn {
   addSection: (section: NewSection) => Promise<Section | null>;
   updateSection: (id: string, updates: SectionUpdate) => Promise<boolean>;
   deleteSection: (id: string) => Promise<boolean>;
-  reorderSections: (orderedIds: string[]) => Promise<boolean>;
+  reorderSections: (updates: Array<{ id: string; sort_order: number }>) => Promise<boolean>;
   toggleActive: (id: string, active: boolean) => Promise<boolean>;
   applyPreset: (preset: Preset, currentSectionsCount: number) => Promise<boolean>;
+  publishPanelWithChildren: (panelId: string, childIds: string[]) => Promise<boolean>;
   duplicateSection: (section: Section, children?: Section[]) => Promise<boolean>;
 }
 
@@ -104,16 +105,24 @@ export function useLinks(): UseLinksReturn {
     [supabase]
   );
 
+  /**
+   * Persists explicit sort_order deltas for reordered blocks.
+   *
+   * Why: sending only rows whose sort_order actually changed avoids issuing N
+   * redundant UPDATE queries on large profiles and returns early on no-ops.
+   */
   const reorderSections = useCallback(
-    async (orderedIds: string[]): Promise<boolean> => {
+    async (updates: Array<{ id: string; sort_order: number }>): Promise<boolean> => {
+      if (updates.length === 0) return true;
+
       setSaving(true);
       setError(null);
       try {
-        const updates = orderedIds.map((id, index) =>
-          supabase.from("sections").update({ sort_order: index }).eq("id", id)
+        const results = await Promise.all(
+          updates.map(({ id, sort_order }) =>
+            supabase.from("sections").update({ sort_order }).eq("id", id)
+          )
         );
-
-        const results = await Promise.all(updates);
         const failed = results.find((r) => r.error);
         if (failed?.error) throw failed.error;
 
@@ -155,7 +164,7 @@ export function useLinks(): UseLinksReturn {
             config: (preset.panel.config ?? {}) as Json,
             ends_at: preset.panel.ends_at ?? null,
             sort_order: currentSectionsCount,
-            active: true,
+            active: false,
           })
           .select()
           .single();
@@ -175,7 +184,7 @@ export function useLinks(): UseLinksReturn {
             store: child.store ?? null,
             config: (child.config ?? {}) as Json,
             sort_order: idx,
-            active: true,
+            active: false,
           }));
 
           const { error: childrenErr } = await supabase
@@ -189,6 +198,37 @@ export function useLinks(): UseLinksReturn {
         return true;
       } catch (err) {
         setError(err instanceof Error ? err.message : "Erro ao aplicar preset");
+        return false;
+      } finally {
+        setSaving(false);
+      }
+    },
+    [supabase]
+  );
+
+  /**
+   * Publishes a draft preset panel and all of its child blocks together.
+   *
+   * Why: preset panels are inserted with `active: false` so placeholder links
+   * and coupon codes stay off public profiles until reviewed; once ready, the
+   * creator can publish the whole group in one action.
+   */
+  const publishPanelWithChildren = useCallback(
+    async (panelId: string, childIds: string[]): Promise<boolean> => {
+      setSaving(true);
+      setError(null);
+      try {
+        const ids = Array.from(new Set([panelId, ...childIds]));
+        const { error: err } = await supabase
+          .from("sections")
+          .update({ active: true })
+          .in("id", ids);
+
+        if (err) throw err;
+        triggerProfileRevalidation();
+        return true;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Erro ao publicar painel");
         return false;
       } finally {
         setSaving(false);
@@ -275,6 +315,7 @@ export function useLinks(): UseLinksReturn {
     reorderSections,
     toggleActive,
     applyPreset,
+    publishPanelWithChildren,
     duplicateSection,
   };
 }

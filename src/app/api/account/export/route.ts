@@ -5,6 +5,46 @@ import { createClient } from "@/lib/supabase/server";
 const noStore = { "Cache-Control": "private, no-store" };
 const PAGE_SIZE = 500;
 
+interface QueryError {
+  code?: string;
+  message?: string;
+}
+
+function isMissingTableError(error: QueryError): boolean {
+  return error.code === "42P01" || error.code === "PGRST205";
+}
+
+/**
+ * Collects all rows from a range-paginated Supabase query in `PAGE_SIZE` batches.
+ *
+ * Why: avoids duplicating pagination loops across `section_clicks` and
+ * `profile_views`, while allowing legacy environments missing `profile_views`
+ * to degrade gracefully without breaking GDPR/LGPD account exports.
+ */
+async function collectPagedRows<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: QueryError | null }>,
+  options: { ignoreMissingTable?: boolean } = {}
+): Promise<{ rows: T[] } | { failed: true }> {
+  const rows: T[] = [];
+
+  for (let offset = 0; ; offset += PAGE_SIZE) {
+    const { data, error } = await fetchPage(offset, offset + PAGE_SIZE - 1);
+
+    if (error) {
+      if (options.ignoreMissingTable && isMissingTableError(error)) {
+        return { rows: [] };
+      }
+      return { failed: true };
+    }
+
+    if (!data || data.length === 0) break;
+    rows.push(...data);
+    if (data.length < PAGE_SIZE) break;
+  }
+
+  return { rows };
+}
+
 export async function GET() {
   const supabase = await createClient();
   const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -37,21 +77,29 @@ export async function GET() {
     return NextResponse.json({ error: "Não foi possível preparar a exportação." }, { status: 500, headers: noStore });
   }
 
-  const clickEvents = [];
-  for (let offset = 0; ; offset += PAGE_SIZE) {
-    const { data, error } = await supabase
-      .from("section_clicks")
-      .select("id, section_id, kind, referrer_host, device, created_at")
-      .eq("profile_id", user.id)
-      .order("id", { ascending: true })
-      .range(offset, offset + PAGE_SIZE - 1);
+  const [clickEvents, viewEvents] = await Promise.all([
+    collectPagedRows((from, to) =>
+      supabase
+        .from("section_clicks")
+        .select("id, section_id, kind, referrer_host, device, created_at")
+        .eq("profile_id", user.id)
+        .order("id", { ascending: true })
+        .range(from, to)
+    ),
+    collectPagedRows(
+      (from, to) =>
+        supabase
+          .from("profile_views")
+          .select("id, referrer_host, device, created_at")
+          .eq("profile_id", user.id)
+          .order("id", { ascending: true })
+          .range(from, to),
+      { ignoreMissingTable: true }
+    ),
+  ]);
 
-    if (error) {
-      return NextResponse.json({ error: "Não foi possível preparar a exportação." }, { status: 500, headers: noStore });
-    }
-
-    clickEvents.push(...data);
-    if (data.length < PAGE_SIZE) break;
+  if ("failed" in clickEvents || "failed" in viewEvents) {
+    return NextResponse.json({ error: "Não foi possível preparar a exportação." }, { status: 500, headers: noStore });
   }
 
   let adultDeclaration = null;
@@ -82,7 +130,8 @@ export async function GET() {
     sections: sections.data,
     meta: meta.data,
     customDomain: customDomains.data,
-    analyticsEvents: clickEvents,
+    analyticsEvents: clickEvents.rows,
+    profileViews: viewEvents.rows,
   };
 
   const filenameDate = new Date().toISOString().slice(0, 10);

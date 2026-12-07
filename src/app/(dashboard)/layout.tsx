@@ -12,17 +12,24 @@ export default async function DashboardLayout({
 
   if (!user) redirect("/login");
 
-  // Get username for "View Profile" link
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("username")
-    .eq("id", user.id)
-    .single();
+  // Get username and check if user already has a custom domain (keeps access visible during hold)
+  const [{ data: profile }, { data: existingDomain }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("username")
+      .eq("id", user.id)
+      .single(),
+    supabase
+      .from("custom_domains")
+      .select("id")
+      .eq("profile_id", user.id)
+      .maybeSingle(),
+  ]);
 
   if (!profile) redirect("/register");
 
   return (
-    <DashboardShell username={profile.username}>
+    <DashboardShell username={profile.username} hasCustomDomain={Boolean(existingDomain)}>
       {children}
     </DashboardShell>
   );

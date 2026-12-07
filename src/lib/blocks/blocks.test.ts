@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { parseVideoUrl, validateConfig, readConfig, validateBlockUrl } from "./config.ts";
+import {
+  parseVideoUrl,
+  validateConfig,
+  readConfig,
+  validateBlockUrl,
+  buildContactMailtoUrl,
+  validateScheduleWindow,
+} from "./config.ts";
 import { scheduleStatus, endOfWeek, remainingLabel, fromLocalInput, toLocalInput } from "./schedule.ts";
 import { parseMarkdown, parseInline } from "./markdown.ts";
 import { buildTree } from "./tree.ts";
@@ -28,6 +35,7 @@ test("validates coupon, community and text configs", () => {
     description: undefined,
   });
   assert.throws(() => validateConfig("contact", { email: "email-invalido" }), /e-mail/);
+  assert.throws(() => validateConfig("contact", { email: "a@b.com?bcc=evil@x.com" }), /e-mail/);
   assert.equal(readConfig("video", { provider: "vimeo", videoId: "1" }), null);
   assert.deepEqual(validateConfig("link", { anything: 1 }), {});
 });
@@ -37,6 +45,47 @@ test("validates block URLs per type", () => {
   assert.throws(() => validateBlockUrl("product", ""), /URL/);
   assert.throws(() => validateBlockUrl("product", "mailto:a@b.co"), /URL/);
   assert.equal(validateBlockUrl("link", "tel:+5511999999999"), "tel:+5511999999999");
+  assert.equal(validateBlockUrl("contact", ""), null);
+  assert.equal(validateBlockUrl("contact", "https://cal.com/criador"), "https://cal.com/criador");
+  assert.equal(validateBlockUrl("contact", "mailto:contato@exemplo.com"), "mailto:contato@exemplo.com");
+  assert.equal(validateBlockUrl("contact", "tel:+5511999999999"), "tel:+5511999999999");
+  assert.throws(() => validateBlockUrl("contact", "javascript:alert(1)"), /URL/);
+});
+
+test("builds RFC-compliant contact mailto URLs without plus-encoded spaces", () => {
+  assert.equal(buildContactMailtoUrl(" contato@exemplo.com "), "mailto:contato@exemplo.com");
+  assert.equal(buildContactMailtoUrl("contato@exemplo.com", "  ", "   "), "mailto:contato@exemplo.com");
+
+  const withDetails = buildContactMailtoUrl(
+    "contato@exemplo.com",
+    "Parceria Comercial",
+    "Olá equipe!"
+  );
+  assert.ok(withDetails.startsWith("mailto:contato@exemplo.com?"));
+  assert.equal(withDetails.includes("+"), false);
+  assert.ok(withDetails.includes("subject=Parceria%20Comercial"));
+  assert.ok(
+    withDetails.includes(
+      `body=${encodeURIComponent("Olá equipe!\n\n---\nEnviado através do perfil")}`
+    )
+  );
+});
+
+test("validates schedule windows", () => {
+  assert.doesNotThrow(() => validateScheduleWindow(null, null));
+  assert.doesNotThrow(() => validateScheduleWindow("2026-10-07T12:00:00Z", null));
+  assert.doesNotThrow(() => validateScheduleWindow(null, "2026-10-08T12:00:00Z"));
+  assert.doesNotThrow(() =>
+    validateScheduleWindow("2026-10-07T12:00:00Z", "2026-10-08T12:00:00Z")
+  );
+  assert.throws(
+    () => validateScheduleWindow("2026-10-07T12:00:00Z", "2026-10-07T12:00:00Z"),
+    /posterior/
+  );
+  assert.throws(
+    () => validateScheduleWindow("2026-10-08T12:00:00Z", "2026-10-07T12:00:00Z"),
+    /posterior/
+  );
 });
 
 test("computes schedule status", () => {

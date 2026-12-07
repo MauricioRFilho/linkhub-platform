@@ -17,6 +17,7 @@ import {
   Mail,
 } from "lucide-react";
 import type { CustomDomain } from "@/types/database";
+import { areCustomDomainsEnabled } from "@/lib/domains/feature-flag";
 
 interface DnsRecord {
   type: string;
@@ -37,6 +38,7 @@ export default function DomainSettingsPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const customDomainsEnabled = areCustomDomainsEnabled();
 
   useEffect(() => {
     let ignore = false;
@@ -139,7 +141,10 @@ export default function DomainSettingsPage() {
 
     try {
       const res = await fetch("/api/domains", { method: "DELETE" });
-      if (!res.ok) throw new Error("Falha ao remover domínio.");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Falha ao remover domínio.");
+      }
 
       setDomain(null);
       setRecords([]);
@@ -194,7 +199,30 @@ export default function DomainSettingsPage() {
       )}
 
       {/* State A: No domain yet */}
-      {!domain && (
+      {!domain && !customDomainsEnabled && (
+        <div className="p-8 rounded-2xl bg-zinc-900/40 border border-zinc-800 space-y-4">
+          <div className="flex items-start gap-3">
+            <span className="p-2.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 shrink-0">
+              <Clock className="w-5 h-5" />
+            </span>
+            <div className="space-y-2 max-w-2xl">
+              <h2 className="text-lg font-semibold text-white">
+                Novos domínios próprios temporariamente em pausa
+              </h2>
+              <p className="text-zinc-400 text-sm leading-relaxed">
+                O cadastro de novos domínios próprios está temporariamente em pausa enquanto concentramos melhorias nas páginas da plataforma (
+                <span className="text-zinc-200 font-mono">links.cadencecode.com.br/@seu-usuario</span>
+                ).
+              </p>
+              <p className="text-zinc-400 text-sm leading-relaxed">
+                Seu perfil público continua funcionando normalmente no endereço padrão da plataforma, com todos os seus links e estatísticas ativos.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!domain && customDomainsEnabled && (
         <div className="p-8 rounded-2xl bg-zinc-900/40 border border-zinc-800 space-y-6">
           <div className="max-w-xl">
             <h2 className="text-lg font-semibold text-white mb-2">Conectar um novo domínio</h2>
@@ -259,6 +287,15 @@ export default function DomainSettingsPage() {
       {/* State B: Domain Configured */}
       {domain && (
         <div className="space-y-6">
+          {!customDomainsEnabled && (
+            <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs flex items-start gap-3">
+              <Clock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+              <span>
+                A configuração e verificação de novos domínios está temporariamente em pausa. Seu domínio já conectado permanece funcionando normalmente; você ainda pode abri-lo ou desconectá-lo abaixo.
+              </span>
+            </div>
+          )}
+
           {/* Domain Status Card */}
           <div className="p-6 rounded-2xl bg-zinc-900/40 border border-zinc-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="space-y-1.5">
@@ -301,14 +338,16 @@ export default function DomainSettingsPage() {
                   Abrir Domínio
                 </a>
               )}
-              <button
-                onClick={handleVerify}
-                disabled={verifying}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-all disabled:opacity-50 cursor-pointer"
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${verifying ? "animate-spin" : ""}`} />
-                {verifying ? "Verificando..." : "Verificar DNS"}
-              </button>
+              {customDomainsEnabled && (
+                <button
+                  onClick={handleVerify}
+                  disabled={verifying}
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-all disabled:opacity-50 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${verifying ? "animate-spin" : ""}`} />
+                  {verifying ? "Verificando..." : "Verificar DNS"}
+                </button>
+              )}
               <button
                 onClick={handleDeleteDomain}
                 disabled={saving}

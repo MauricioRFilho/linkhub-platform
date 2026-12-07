@@ -1,89 +1,95 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { ClickStat } from "@/types/database";
+import {
+  aggregateAnalytics,
+  EMPTY_ANALYTICS_SUMMARY,
+  type AnalyticsClickRow,
+  type AnalyticsRange,
+  type AnalyticsSummary,
+  type AnalyticsViewRow,
+} from "@/lib/analytics/aggregate";
 
-export interface AnalyticsSummary {
-  statsBySection: Record<string, { totalClicks: number; totalCopies: number; last7d: number }>;
-  totalClicks: number;
-  totalCopies: number;
-  last7dClicks: number;
-  topSections: { sectionId: string; total: number; last7d: number }[];
+const DAY_MS = 86_400_000;
+const ANALYTICS_ROW_LIMIT = 10_000;
+
+function isMissingProfileViewsTable(error: { code?: string; message?: string }): boolean {
+  if (error.code === "42P01" || error.code === "PGRST205") return true;
+  const message = (error.message ?? "").toLowerCase();
+  return (
+    message.includes("schema cache") ||
+    (message.includes("profile_views") &&
+      (message.includes("does not exist") || message.includes("could not find") || message.includes("not found")))
+  );
 }
 
 /**
- * Fetches click/copy statistics for the authenticated user's blocks.
+ * Fetches anonymous profile view and block click/copy events for the
+ * authenticated creator and aggregates them client-side by date range.
+ *
+ * Why: keeps dashboard queries scoped by `range` while gracefully degrading to
+ * click-only metrics if `profile_views` has not been migrated yet.
+ * @see src/lib/analytics/aggregate.ts
  */
-export function useAnalytics() {
+export function useAnalytics(range: AnalyticsRange = null) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [summary, setSummary] = useState<AnalyticsSummary>({
-    statsBySection: {},
-    totalClicks: 0,
-    totalCopies: 0,
-    last7dClicks: 0,
-    topSections: [],
-  });
+  const [summary, setSummary] = useState<AnalyticsSummary>(EMPTY_ANALYTICS_SUMMARY);
 
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   const fetchStats = useCallback(async () => {
     setLoading(true);
     setError(null);
+
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) throw new Error("Não autenticado");
 
-      const { data, error: err } = await supabase
-        .from("section_click_stats")
-        .select("*")
-        .eq("profile_id", user.id);
+      const now = new Date();
+      const sinceIso = range !== null ? new Date(now.getTime() - range * DAY_MS).toISOString() : null;
 
-      if (err) throw err;
+      let clicksQuery = supabase
+        .from("section_clicks")
+        .select("section_id, kind, referrer_host, device, created_at")
+        .eq("profile_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(ANALYTICS_ROW_LIMIT);
 
-      const raw = (data as ClickStat[]) ?? [];
-      const statsBySection: AnalyticsSummary["statsBySection"] = {};
-      let totalClicks = 0;
-      let totalCopies = 0;
-      let last7dClicks = 0;
+      let viewsQuery = supabase
+        .from("profile_views")
+        .select("referrer_host, device, created_at")
+        .eq("profile_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(ANALYTICS_ROW_LIMIT);
 
-      for (const row of raw) {
-        if (!statsBySection[row.section_id]) {
-          statsBySection[row.section_id] = { totalClicks: 0, totalCopies: 0, last7d: 0 };
-        }
-        if (row.kind === "click") {
-          statsBySection[row.section_id].totalClicks += row.total;
-          totalClicks += row.total;
-        } else if (row.kind === "copy") {
-          statsBySection[row.section_id].totalCopies += row.total;
-          totalCopies += row.total;
-        }
-        statsBySection[row.section_id].last7d += row.last_7d;
-        last7dClicks += row.last_7d;
+      if (sinceIso) {
+        clicksQuery = clicksQuery.gte("created_at", sinceIso);
+        viewsQuery = viewsQuery.gte("created_at", sinceIso);
       }
 
-      const topSections = Object.entries(statsBySection)
-        .map(([sectionId, stat]) => ({
-          sectionId,
-          total: stat.totalClicks + stat.totalCopies,
-          last7d: stat.last7d,
-        }))
-        .sort((a, b) => b.total - a.total);
+      const [clicksRes, viewsRes] = await Promise.all([clicksQuery, viewsQuery]);
 
-      setSummary({
-        statsBySection,
-        totalClicks,
-        totalCopies,
-        last7dClicks,
-        topSections,
-      });
+      if (clicksRes.error) throw clicksRes.error;
+
+      let views: AnalyticsViewRow[] = [];
+      if (viewsRes.error) {
+        if (!isMissingProfileViewsTable(viewsRes.error)) {
+          throw viewsRes.error;
+        }
+      } else {
+        views = (viewsRes.data as AnalyticsViewRow[]) ?? [];
+      }
+
+      const clicks = (clicksRes.data as AnalyticsClickRow[]) ?? [];
+      setSummary(aggregateAnalytics(views, clicks, { rangeDays: range, now }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao carregar estatísticas");
     } finally {
       setLoading(false);
     }
-  }, [supabase]);
+  }, [range, supabase]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => { void fetchStats(); }, 0);
