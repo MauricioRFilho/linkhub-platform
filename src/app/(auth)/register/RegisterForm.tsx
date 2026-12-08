@@ -8,12 +8,17 @@ import { User, AtSign, Loader2, Check, X } from "lucide-react";
 import Link from "next/link";
 import { ADULT_DECLARATION_VERSION } from "@/lib/account/policy";
 
+interface RegisterFormProps {
+  initialDisplayName?: string;
+  userEmail?: string;
+}
+
 /**
- * Onboarding page — shown after first login.
- * Creates profile, theme, and meta records in Supabase.
+ * Onboarding page — shown after first Google OAuth login.
+ * Pre-fills display name from Google metadata and creates profile, theme, and meta in Supabase.
  */
-export default function RegisterForm() {
-  const [displayName, setDisplayName] = useState("");
+export default function RegisterForm({ initialDisplayName = "", userEmail = "" }: RegisterFormProps) {
+  const [displayName, setDisplayName] = useState(() => initialDisplayName.trim().slice(0, 50));
   const [username, setUsername] = useState("");
   const [serverUsernameError, setServerUsernameError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
@@ -145,6 +150,11 @@ export default function RegisterForm() {
 
         {/* Card */}
         <div className="bg-zinc-900/80 backdrop-blur-xl border border-zinc-800/50 rounded-2xl p-8 shadow-2xl">
+          {userEmail && (
+            <div className="mb-5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-3.5 py-2.5 text-xs text-zinc-300">
+              Conta Google conectada: <span className="font-medium text-emerald-300">{userEmail}</span> · recebemos apenas seu nome e e-mail.
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Display Name */}
             <div>

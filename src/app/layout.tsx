@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import { getPlatformOrigin } from "@/lib/utils/app-url";
+import CookieNoticeBanner from "@/components/legal/CookieNoticeBanner";
 import "./globals.css";
 
 const inter = Inter({
@@ -44,6 +45,7 @@ export default function RootLayout({
     <html lang="pt-BR" className={inter.variable}>
       <body className="min-h-screen bg-zinc-950 text-zinc-100 antialiased font-sans">
         {children}
+        <CookieNoticeBanner />
       </body>
     </html>
   );

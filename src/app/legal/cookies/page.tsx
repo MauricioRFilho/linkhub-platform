@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function CookiesPage() {
   return (
-    <LegalPage title="Política de cookies" activePath="/legal/cookies" updatedAt="24/11/2026">
+    <LegalPage title="Política de cookies" activePath="/legal/cookies" updatedAt="08/12/2026">
       <section className="space-y-3">
         <h2 className="text-lg font-semibold text-white">1. O que são cookies</h2>
         <p>
@@ -22,7 +22,7 @@ export default function CookiesPage() {
           A sessão é mantida pelo Supabase Auth. O código define path=/, SameSite=Lax e Secure em produção. Os nomes e prazos de validade atualmente configurados no projeto: não sei. Se os cookies de sessão forem bloqueados, login e renovação da sessão podem não funcionar.
         </p>
         <p>
-          O código revisado não cria cookies próprios de analytics, publicidade ou fingerprinting, nem grava preferência opcional de rastreamento. Por isso, atualmente não há banner de consentimento para cookies não essenciais.
+          O código revisado não cria cookies próprios de analytics, publicidade ou fingerprinting. Exibimos um aviso informativo sobre cookies essenciais e guardamos apenas a confirmação de leitura no armazenamento local do navegador (<code>localStorage</code>, chave <code>linkhub_cookie_notice_v1</code>).
         </p>
         <p>
           O cookie técnico de sessão é usado para autenticar a conta e manter o painel acessível. O carregamento de um vídeo externo depende de uma ação explícita; essa escolha vale para aquele carregamento e não é gravada como preferência em cookie.

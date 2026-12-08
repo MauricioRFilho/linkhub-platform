@@ -36,7 +36,7 @@ NEXT_PUBLIC_APP_URL=https://links.cadencecode.com.br
 PLATFORM_HOSTS=links.cadencecode.com.br,localhost,127.0.0.1
 
 # Feature flags (injetadas em build-time via docker-compose.vps.yml)
-NEXT_PUBLIC_SIGNUPS_OPEN=false
+NEXT_PUBLIC_SIGNUPS_OPEN=true
 NEXT_PUBLIC_CUSTOM_DOMAINS_ENABLED=false
 
 # Segredo dos endpoints /api/cron/* (gere com: openssl rand -hex 32)

@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getSafeRedirectPath } from "@/lib/utils/auth-redirect";
+import { areSignupsOpen } from "@/lib/account/signups";
 
 /**
  * OAuth callback handler.
- * Exchanges the auth code for a session after Magic Link or Google OAuth.
+ * Exchanges the auth code for a session after Google OAuth.
  * @see https://supabase.com/docs/guides/auth/server-side/nextjs
  */
 export async function GET(request: Request) {
@@ -26,8 +27,12 @@ export async function GET(request: Request) {
           .eq("id", user.id)
           .single();
 
-        // Redirect to onboarding if no profile exists
+        // Enforce signup gate before sending new OAuth accounts to onboarding
         if (!profile) {
+          if (!areSignupsOpen()) {
+            await supabase.auth.signOut();
+            return NextResponse.redirect(`${origin}/login?error=signups_closed`);
+          }
           return NextResponse.redirect(`${origin}/register`);
         }
       }

@@ -1,6 +1,6 @@
 # Inventário técnico de dados, cookies e pendências legais
 
-**Atualizado em:** 07/12/2026  
+**Atualizado em:** 08/12/2026  
 **Status:** diagnóstico do código e rascunho interno; não publicar como política de privacidade nem como parecer jurídico.
 
 Este inventário registra o que o repositório comprova e separa isso dos controles operacionais que ainda precisam ser confirmados com o responsável pelo LinkHub e com os provedores.
@@ -37,7 +37,7 @@ O código não contém identificador persistente de visitante no analytics e as 
 - Não foi encontrado cookie de analytics, publicidade ou fingerprinting criado pelo LinkHub.
 - As miniaturas do YouTube não são mais buscadas na abertura da página. O iframe de YouTube/TikTok só é criado depois de aviso sobre o provedor e ação explícita para carregar. A preferência não é persistida em cookie.
 - A sessão pode ser enviada em chamadas same-origin do navegador; isso não significa que o analytics crie ou leia um identificador de visitante.
-- Com o comportamento atual, não há cookie não essencial próprio que justifique um banner genérico de “aceitar tudo”. Se forem adicionados analytics, publicidade, pixels ou armazenamento opcional, configurar opt-in prévio, rejeição tão fácil quanto aceitação, escolha por finalidade/categoria e revogação acessível, seguindo a orientação da ANPD.
+- A plataforma exibe um aviso informativo de cookies essenciais (`CookieNoticeBanner`) e armazena apenas a confirmação de leitura em `localStorage` (`linkhub_cookie_notice_v1 = "ack"`), sem criar cookies não essenciais de analytics ou publicidade. Se forem adicionados analytics, publicidade, pixels ou armazenamento opcional no futuro, configurar opt-in prévio, rejeição tão fácil quanto aceitação, escolha por finalidade/categoria e revogação acessível, seguindo a orientação da ANPD.
 
 ## Controles implementados nesta revisão
 

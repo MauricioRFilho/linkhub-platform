@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { areSignupsOpen } from "@/lib/account/signups";
 import RegisterForm from "./RegisterForm";
 
 export default async function RegisterPage() {
@@ -20,5 +21,19 @@ export default async function RegisterPage() {
 
   if (profile) redirect("/dashboard");
 
-  return <RegisterForm />;
+  if (!areSignupsOpen()) {
+    redirect("/login?error=signups_closed");
+  }
+
+  const rawName =
+    (typeof user.user_metadata?.full_name === "string" && user.user_metadata.full_name) ||
+    (typeof user.user_metadata?.name === "string" && user.user_metadata.name) ||
+    "";
+
+  return (
+    <RegisterForm
+      initialDisplayName={rawName}
+      userEmail={user.email ?? ""}
+    />
+  );
 }

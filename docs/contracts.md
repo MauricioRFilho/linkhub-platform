@@ -373,10 +373,9 @@ Todas as respostas dos endpoints `/api/domains` e `/api/domains/verify` incluem 
 - **Exceção de loopback operacional:** chamadas com host `127.0.0.1` ou `localhost` para `/api/health` ou `/api/cron/*` seguem diretamente para `updateSession()` sem entrar em `handleCustomDomain()`, mesmo quando `PLATFORM_HOSTS` lista apenas domínios públicos externos.
 - Hosts não listados em `PLATFORM_HOSTS` seguem para `handleCustomDomain(request, host)`.
 
-### Feature Flags (Fail-Closed)
-Ambas as flags têm padrão `false` (somente o valor literal `"true"` ativa o recurso):
+### Feature Flags
 
-| Variável | Helper | Comportamento quando `false` (padrão) |
+| Variável | Helper | Padrão e Comportamento |
 | :--- | :--- | :--- |
-| `NEXT_PUBLIC_SIGNUPS_OPEN` | `areSignupsOpen()` (`src/lib/account/signups.ts`) | Magic Link envia `shouldCreateUser: false`; `/` e `/login` exibem estado de acesso inicial restrito. |
-| `NEXT_PUBLIC_CUSTOM_DOMAINS_ENABLED` | `areCustomDomainsEnabled()` (`src/lib/domains/feature-flag.ts`) | `POST /api/domains` e `POST /api/domains/verify` retornam HTTP `403` (`Cache-Control: no-store`); UI oculta o onboarding para novos domínios, mantendo `GET`/`DELETE` e domínios já ativos funcionando. |
+| `NEXT_PUBLIC_SIGNUPS_OPEN` | `areSignupsOpen()` (`src/lib/account/signups.ts`) | **Padrão aberto** (`!== "false"`): cadastros via Google OAuth liberados. Quando `"false"`, `/callback` e `/register` redirecionam contas novas sem perfil para `/login?error=signups_closed`, e `/` + `/login` exibem acesso restrito. |
+| `NEXT_PUBLIC_CUSTOM_DOMAINS_ENABLED` | `areCustomDomainsEnabled()` (`src/lib/domains/feature-flag.ts`) | **Padrão fail-closed** (`=== "true"`): quando `false`, `POST /api/domains` e `POST /api/domains/verify` retornam HTTP `403` (`Cache-Control: no-store`); UI oculta o onboarding para novos domínios, mantendo `GET`/`DELETE` e domínios já ativos funcionando. |
