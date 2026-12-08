@@ -17,7 +17,11 @@ import {
   Settings,
   MoreHorizontal,
   X,
+  HelpCircle,
 } from "lucide-react";
+import DashboardOnboardingTour, {
+  openDashboardTour,
+} from "@/components/dashboard/DashboardOnboardingTour";
 
 const ALL_NAV_ITEMS = [
   { href: "/dashboard", label: "Visão Geral", icon: LayoutDashboard },
@@ -148,6 +152,14 @@ export default function DashboardLayout({
 
         {/* Footer */}
         <div className="p-4 border-t border-zinc-800/50 space-y-1">
+          <button
+            type="button"
+            onClick={openDashboardTour}
+            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-zinc-400 hover:text-emerald-300 hover:bg-emerald-500/10 transition-all w-full text-left"
+          >
+            <HelpCircle className="w-4 h-4" />
+            Tutorial guiado
+          </button>
           {username && (
             <a
               href={`/@${username}`}
@@ -241,6 +253,19 @@ export default function DashboardLayout({
 
             <div className="my-1 h-px bg-zinc-800" />
 
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMoreOpen(false);
+                openDashboardTour();
+              }}
+              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-zinc-300 hover:text-emerald-300 hover:bg-emerald-500/10 transition-all w-full text-left"
+            >
+              <HelpCircle className="w-4 h-4" />
+              Tutorial guiado
+            </button>
+
             {username && (
               <a
                 href={`/@${username}`}
@@ -304,6 +329,8 @@ export default function DashboardLayout({
           </button>
         </div>
       </nav>
+
+      <DashboardOnboardingTour username={username} />
     </div>
   );
 }

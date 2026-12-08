@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useProfile } from "@/lib/hooks/useProfile";
 import { useLinks } from "@/lib/hooks/useLinks";
 import { useAnalytics } from "@/lib/hooks/useAnalytics";
@@ -27,6 +27,7 @@ import {
 
 import PresetModal from "@/components/dashboard/blocks/PresetModal";
 import BlockEditorForm, { type FormValues } from "@/components/dashboard/blocks/BlockEditorForm";
+import { consumePendingLinksTourAction } from "@/components/dashboard/DashboardOnboardingTour";
 
 export default function LinksManagerPage() {
   const { data, loading: profileLoading, error: profileError, refetch } = useProfile();
@@ -44,11 +45,38 @@ export default function LinksManagerPage() {
   } = useLinks();
   const { summary: analyticsSummary } = useAnalytics();
 
-  const [isPresetModalOpen, setIsPresetModalOpen] = useState(false);
-  const [isAdding, setIsAdding] = useState(false);
+  const [isPresetModalOpen, setIsPresetModalOpen] = useState(
+    () => consumePendingLinksTourAction("presets")
+  );
+  const [isAdding, setIsAdding] = useState(
+    () => consumePendingLinksTourAction("editor")
+  );
   const [addingParentId, setAddingParentId] = useState<string | null>(null);
   const [editingSection, setEditingSection] = useState<Section | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    function handleOpenPresets() {
+      setIsAdding(false);
+      setEditingSection(null);
+      setAddingParentId(null);
+      setIsPresetModalOpen(true);
+    }
+
+    function handleOpenEditor() {
+      setIsPresetModalOpen(false);
+      setEditingSection(null);
+      setAddingParentId(null);
+      setIsAdding(true);
+    }
+
+    window.addEventListener("linkhub:open-presets", handleOpenPresets);
+    window.addEventListener("linkhub:open-editor", handleOpenEditor);
+    return () => {
+      window.removeEventListener("linkhub:open-presets", handleOpenPresets);
+      window.removeEventListener("linkhub:open-editor", handleOpenEditor);
+    };
+  }, []);
 
   if (profileLoading) {
     return (
