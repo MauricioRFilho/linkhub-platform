@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getSafeRedirectPath } from "@/lib/utils/auth-redirect";
 import { areSignupsOpen } from "@/lib/account/signups";
+import { getRequestOrigin } from "@/lib/http/request-security";
+import { isPlatformHost, parsePlatformHosts } from "@/lib/domains/hostname";
+import { getPlatformOrigin } from "@/lib/utils/app-url";
 
 /**
  * OAuth callback handler.
@@ -9,7 +12,13 @@ import { areSignupsOpen } from "@/lib/account/signups";
  * @see https://supabase.com/docs/guides/auth/server-side/nextjs
  */
 export async function GET(request: Request) {
-  const { searchParams, origin } = new URL(request.url);
+  const { searchParams } = new URL(request.url);
+  const candidateOrigin = getRequestOrigin(request);
+  const candidateHostname = new URL(candidateOrigin).hostname.toLowerCase();
+  const origin =
+    candidateHostname && isPlatformHost(candidateHostname, parsePlatformHosts(process.env.PLATFORM_HOSTS))
+      ? candidateOrigin
+      : getPlatformOrigin();
   const code = searchParams.get("code");
   const next = getSafeRedirectPath(searchParams.get("next"));
 

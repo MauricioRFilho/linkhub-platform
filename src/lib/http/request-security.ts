@@ -1,10 +1,48 @@
+const VALID_HOST_HEADER = /^[a-zA-Z0-9.-]+(?::\d{1,5})?$/;
+
+/**
+ * Resolves the public origin seen by the client across reverse proxies and standalone Node hosts.
+ *
+ * Why: behind Nginx/Docker (`HOSTNAME=0.0.0.0`, `PORT=3000`), `new URL(request.url).origin`
+ * resolves to `0.0.0.0:3000`, breaking same-origin checks and OAuth redirects.
+ */
+export function getRequestOrigin(request: Request): string {
+  const requestUrl = new URL(request.url);
+  const forwardedHost = (
+    request.headers.get("x-forwarded-host") ||
+    request.headers.get("host") ||
+    ""
+  )
+    .split(",")[0]
+    .trim();
+
+  if (forwardedHost && VALID_HOST_HEADER.test(forwardedHost)) {
+    const rawProto = (request.headers.get("x-forwarded-proto") || "")
+      .split(",")[0]
+      .trim()
+      .toLowerCase();
+    const proto =
+      rawProto === "http" || rawProto === "https"
+        ? rawProto
+        : requestUrl.protocol.replace(":", "");
+
+    try {
+      return new URL(`${proto}://${forwardedHost}`).origin;
+    } catch {
+      // Fall back to requestUrl.origin when header combination is not a valid URL.
+    }
+  }
+
+  return requestUrl.origin;
+}
+
 /** Rejects cross-origin requests for same-site state-changing endpoints. */
 export function isSameOriginRequest(request: Request): boolean {
   const origin = request.headers.get("origin");
   if (!origin) return false;
 
   try {
-    return new URL(origin).origin === new URL(request.url).origin;
+    return new URL(origin).origin === getRequestOrigin(request);
   } catch {
     return false;
   }

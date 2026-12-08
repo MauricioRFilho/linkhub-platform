@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isSameOriginRequest, readBodyWithinLimit } from "./request-security.ts";
+import { getRequestOrigin, isSameOriginRequest, readBodyWithinLimit } from "./request-security.ts";
 
 test("accepts state-changing requests only from the same origin", () => {
   const sameOrigin = new Request("https://linkhub.example/api/account", {
@@ -16,6 +16,29 @@ test("accepts state-changing requests only from the same origin", () => {
   assert.equal(isSameOriginRequest(sameOrigin), true);
   assert.equal(isSameOriginRequest(crossOrigin), false);
   assert.equal(isSameOriginRequest(missingOrigin), false);
+});
+
+test("resolves forwarded origin in standalone Docker behind reverse proxy", () => {
+  const proxiedSameOrigin = new Request("http://0.0.0.0:3000/api/account/age-declaration", {
+    method: "POST",
+    headers: {
+      origin: "https://links.cadencecode.com.br",
+      "x-forwarded-host": "links.cadencecode.com.br",
+      "x-forwarded-proto": "https",
+    },
+  });
+  const proxiedCrossOrigin = new Request("http://0.0.0.0:3000/api/account/age-declaration", {
+    method: "POST",
+    headers: {
+      origin: "https://attacker.example",
+      "x-forwarded-host": "links.cadencecode.com.br",
+      "x-forwarded-proto": "https",
+    },
+  });
+
+  assert.equal(getRequestOrigin(proxiedSameOrigin), "https://links.cadencecode.com.br");
+  assert.equal(isSameOriginRequest(proxiedSameOrigin), true);
+  assert.equal(isSameOriginRequest(proxiedCrossOrigin), false);
 });
 
 test("reads small request bodies and rejects bodies over the byte limit", async () => {

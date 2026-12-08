@@ -142,6 +142,11 @@ server {
         proxy_set_header X-Forwarded-Host $host;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
+
+        # Evita "502 Bad Gateway" (upstream sent too big header) nos cabeçalhos Set-Cookie do Supabase OAuth (/callback)
+        proxy_buffer_size 128k;
+        proxy_buffers 4 256k;
+        proxy_busy_buffers_size 256k;
     }
 }
 ```
