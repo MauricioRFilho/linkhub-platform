@@ -1,8 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import Link from "next/link";
 import { Cookie } from "lucide-react";
+import { getPlatformOrigin } from "@/lib/utils/app-url";
 
 const COOKIE_NOTICE_STORAGE_KEY = "linkhub_cookie_notice_v1";
 
@@ -51,12 +51,16 @@ function acknowledgeNotice() {
  *
  * Why: clarifies that the platform uses only essential session cookies and avoids tracking/ads,
  * persisting dismissal strictly in `localStorage` without adding optional tracking cookies.
+ * Uses `getPlatformOrigin()` for legal links because the root layout also renders under
+ * creator custom domains where relative `/legal/*` paths would prefetch and 404.
  * @see docs/legal/inventario-lgpd-cookies.md
  */
 export default function CookieNoticeBanner() {
   const shouldShow = useSyncExternalStore(subscribe, getClientSnapshot, getServerSnapshot);
 
   if (!shouldShow) return null;
+
+  const platformOrigin = getPlatformOrigin();
 
   return (
     <div
@@ -75,13 +79,19 @@ export default function CookieNoticeBanner() {
             </p>
             <p className="text-zinc-400">
               Saiba mais em{" "}
-              <Link href="/legal/cookies" className="text-emerald-300 underline hover:text-emerald-200">
+              <a
+                href={`${platformOrigin}/legal/cookies`}
+                className="text-emerald-300 underline hover:text-emerald-200"
+              >
                 Política de cookies
-              </Link>{" "}
+              </a>{" "}
               e{" "}
-              <Link href="/legal/privacidade" className="text-emerald-300 underline hover:text-emerald-200">
+              <a
+                href={`${platformOrigin}/legal/privacidade`}
+                className="text-emerald-300 underline hover:text-emerald-200"
+              >
                 Privacidade
-              </Link>
+              </a>
               .
             </p>
           </div>
